@@ -1,2 +1,3 @@
 # wheredidmoneygo
-Portfolio spending tracker project
+A finance tracker that supports buying decisions
+
