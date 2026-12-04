@@ -104,8 +104,8 @@
           <div class="page-heading">
             <div>
               <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true">✳</span> YOUR PERSONAL PURCHASE JOURNAL</p>
-              <h1>A little more <span>in the know.</span></h1>
-              <p class="page-subtitle">Every purchase, every plan, all in one happy place.</p>
+              <h1>Is that  <span> cheaper?</span></h1>
+              <p class="page-subtitle">Find your purchase trail and see if it's really a better deal</p>
             </div>
             <button class="button button-primary heading-cta" type="button" data-open-purchase-dialog aria-haspopup="dialog" aria-controls="purchase-dialog">
               <span aria-hidden="true">＋</span> Add a purchase
@@ -158,8 +158,8 @@
                     <h2 id="purchases-title">Your purchases</h2>
                     <span class="result-pill" id="result-count">0</span>
                   </div>
-                  <p class="panel-subtitle" id="active-list-label">A little history goes a long way.</p>
                 </div>
+
                 <button class="text-button" id="clear-filters" type="button">Clear filters</button>
               </div>
 
@@ -321,14 +321,14 @@
 
                 <div class="field-group screenshot-field">
                   <span class="field-label">Got a screenshot? <span class="optional-label">optional</span></span>
-                  <label class="upload-zone" for="screenshot">
+                  <label class="upload-zone" for="screenshot" id="screenshot-upload-zone">
                     <span class="upload-icon" aria-hidden="true">
                       <svg viewBox="0 0 24 24" fill="none">
                         <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
                       </svg>
                     </span>
                     <span class="upload-copy"><strong>Tap to add a photo</strong><small>Receipt or order screenshot</small></span>
-                    <input id="screenshot" name="screenshot" type="file" accept="image/*" />
+                    <input id="screenshot" name="screenshot" type="file" accept="image/*" style="display: none;" />
                   </label>
                   <div class="image-preview" id="image-preview" hidden>
                     <img id="preview-image" alt="Selected purchase screenshot preview" />

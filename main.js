@@ -509,13 +509,31 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-window.addEventListener("beforeunload", () => {
-  for (const objectUrl of objectUrls) {
-    URL.revokeObjectURL(objectUrl);
-  }
-  objectUrls.clear();
+// Handle screenshot upload interactions
+const uploadZone = document.getElementById("screenshot-upload-zone");
+
+uploadZone.addEventListener("click", () => {
+  elements.screenshot.click();
 });
 
-updateSourceOptions();
-updateListCounts();
-renderPurchases();
+uploadZone.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  uploadZone.classList.add("is-dragging");
+});
+
+uploadZone.addEventListener("dragleave", () => {
+  uploadZone.classList.remove("is-dragging");
+});
+
+uploadZone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove("is-dragging");
+  const files = e.dataTransfer.files;
+  if (files && files.length > 0) {
+    const file = files[0];
+    const dataTransferEvent = new DataTransfer();
+    dataTransferEvent.items.add(file);
+    elements.screenshot.files = dataTransferEvent.files;
+    handleScreenshotChange();
+  }
+});
