@@ -1,16 +1,4 @@
-const today = () => {
-  const date = new Date();
-  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return localDate.toISOString().slice(0, 10);
-};
-
-const daysAgo = (days) => {
-  const date = new Date();
-  date.setDate(date.getDate() - days);
-  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return localDate.toISOString().slice(0, 10);
-};
-
+// Variables **********************************************
 const purchases = [
   {
     id: 1,
@@ -147,7 +135,40 @@ let nextId = purchases.length + 1;
 const objectUrls = new Set();
 elements.purchaseDate.value = today();
 
-function getVisiblePurchases() {
+// Functions **********************************************
+
+  // ***********************
+  // Function name: today()
+  // Objective: Get today's date (in local time) as a string in YYYY-MM-DD format
+  // Explanation: Creates a Date object representing midnight UTC of the current day, then converts it to ISO format and slices to get just the date portion (YYYY-MM-DD). This ensures we get the local date regardless of timezone.
+  // ***********************
+
+const today = () => {
+  const date = new Date();
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 10);
+};
+
+  // ***********************
+  // Function name: daysAgo(days)
+  // Objective: Get a date string N days ago in YYYY-MM-DD format
+  // Explanation: Creates a Date object, subtracts the specified number of days from today's date, then converts to ISO format and slices to get just the date portion.
+  // ***********************
+
+  const daysAgo = (days) => {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 10);
+};
+
+  // ***********************
+  // Function name: getVisiblePurchases()
+  // Objective: Filter and sort purchases based on active filters
+  // Explanation: Takes search query, source type, source name, date range, and price limit as filter criteria from the UI elements. Filters purchases that match all selected criteria, then sorts them in descending order by purchase date (newest first).
+  // ***********************
+
+  function getVisiblePurchases() {
   const query = elements.localSearch.value.trim().toLocaleLowerCase();
   const sourceType = elements.sourceTypeFilter.value;
   const sourceName = elements.sourceNameFilter.value;
@@ -189,7 +210,13 @@ function getVisiblePurchases() {
     );
 }
 
-function updateSourceOptions() {
+  // ***********************
+  // Function name: updateSourceOptions()
+  // Objective: Update source name filter dropdown options based on available purchases
+  // Explanation: Extracts unique source names from all purchases, sorts them alphabetically, then populates the source name filter dropdown with these options while keeping any previously selected value.
+  // ***********************
+
+  function updateSourceOptions() {
   const selectedSource = elements.sourceNameFilter.value;
   const sources = [...new Set(purchases.map((purchase) => purchase.source_name))]
     .sort((left, right) => left.localeCompare(right));
@@ -210,7 +237,13 @@ function updateSourceOptions() {
   }
 }
 
-function updateListCounts() {
+  // ***********************
+  // Function name: updateListCounts()
+  // Objective: Update count displays for different shopping lists
+  // Explanation: Updates the total purchase count and the "Shopping List" category count, then iterates through all custom list elements to update their respective counts based on how many purchases belong to each list.
+  // ***********************
+
+  function updateListCounts() {
   elements.allCount.textContent = String(purchases.length);
   document.querySelector("#shopping-count").textContent = String(
     purchases.filter((purchase) => purchase.lists.includes("Shopping List"))
@@ -225,7 +258,13 @@ function updateListCounts() {
   }
 }
 
-function makePurchaseCard(purchase) {
+  // ***********************
+  // Function name: makePurchaseCard(purchase)
+  // Objective: Create a purchase card HTML element from purchase data
+  // Explanation: Clones a template purchase card and populates it with the purchase details including item name, price (formatted in SGD), specifications, source name, formatted purchase date, list tags, and either an image thumbnail or icon/art styling.
+  // ***********************
+
+  function makePurchaseCard(purchase) {
   const card = elements.purchaseTemplate.content.firstElementChild.cloneNode(true);
   const art = card.querySelector(".purchase-art");
   const image = purchase.screenshot_url;
@@ -261,7 +300,13 @@ function makePurchaseCard(purchase) {
   return card;
 }
 
-function renderPurchases() {
+  // ***********************
+  // Function name: renderPurchases()
+  // Objective: Render the filtered purchases list and update UI statistics
+  // Explanation: Shows/hides advanced filter indicator based on active filters, gets visible purchases from filtering logic, creates card elements for each purchase, updates the empty state visibility, displays result count, and calculates/updates total spend, item count, and average spend values.
+  // ***********************
+
+  function renderPurchases() {
   const activeAdvancedFilters = [
     elements.dateFilter.value,
     elements.maxPriceFilter.value,
@@ -292,7 +337,13 @@ function renderPurchases() {
   );
 }
 
-function selectList(listName) {
+  // ***********************
+  // Function name: selectList(listName)
+  // Objective: Select a specific shopping list and update UI accordingly
+  // Explanation: Updates the active list state, toggles the "is-active" class and aria-pressed attribute on buttons matching the selected list, updates the active list label text based on selection (either general message or list-specific), and re-renders purchases filtered by the selected list.
+  // ***********************
+
+  function selectList(listName) {
   activeList = listName;
 
   for (const button of document.querySelectorAll("[data-list]")) {
@@ -308,12 +359,24 @@ function selectList(listName) {
   renderPurchases();
 }
 
-function setFormMessage(message, kind = "success") {
+  // ***********************
+  // Function name: setFormMessage(message, kind)
+  // Objective: Display a form feedback message (success or error)
+  // Explanation: Sets the form message text and applies a CSS class based on the kind parameter ("success" or "error") to style the message appropriately for user feedback.
+  // ***********************
+
+  function setFormMessage(message, kind = "success") {
   elements.formMessage.textContent = message;
   elements.formMessage.className = `form-message is-${kind}`;
 }
 
-function clearScreenshotPreview() {
+  // ***********************
+  // Function name: clearScreenshotPreview()
+  // Objective: Clear the screenshot/image preview when removed
+  // Explanation: Revokes and removes any existing image object URL to free memory, clears the file input value, hides the preview elements, and resets their text/attributes to empty state.
+  // ***********************
+
+  function clearScreenshotPreview() {
   if (previewUrl) {
     URL.revokeObjectURL(previewUrl);
     objectUrls.delete(previewUrl);
@@ -326,7 +389,13 @@ function clearScreenshotPreview() {
   elements.imagePreview.hidden = true;
 }
 
-function handleScreenshotChange() {
+  // ***********************
+  // Function name: handleScreenshotChange()
+  // Objective: Handle image file selection for preview
+  // Explanation: Validates the uploaded file (checks it exists, is an image type, and is under 10MB), clears any previous preview URL if exists, creates a new object URL for the selected image, updates the preview display with the image source and filename, and clears any form messages.
+  // ***********************
+
+  function handleScreenshotChange() {
   const file = elements.screenshot.files?.[0];
   if (!file) {
     return;
@@ -357,7 +426,13 @@ function handleScreenshotChange() {
   elements.formMessage.className = "form-message";
 }
 
-function handleSubmit(event) {
+  // ***********************
+  // Function name: handleSubmit(event)
+  // Objective: Process form submission to add a new purchase
+  // Explanation: Prevents default form submission, collects form data (items, price, date, source, lists), validates the price is positive and finite, creates a new purchase object with auto-generated ID and current timestamp, prepends it to purchases array, clears preview and form, updates UI counts, displays success message, and focuses on item name input.
+  // ***********************
+
+  function handleSubmit(event) {
   event.preventDefault();
 
   const formData = new FormData(elements.form);
@@ -397,6 +472,8 @@ function handleSubmit(event) {
 
   elements.itemName.focus({ preventScroll: true });
 }
+
+// Event Listeners **********************************************
 
 elements.listNavigation.addEventListener("click", (event) => {
   const button = event.target.closest("[data-list]");
