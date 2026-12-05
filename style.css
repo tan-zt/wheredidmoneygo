@@ -1,3 +1,6 @@
+/* PriceTrail - Stylesheet */
+/* CSS Custom Properties — :root variables */
+
 :root {
   color-scheme: light;
   --ink: #1d3029;
@@ -22,6 +25,8 @@
   color: var(--ink);
 }
 
+/* Global resets — *, html, body */
+
 * {
   box-sizing: border-box;
 }
@@ -40,32 +45,23 @@ body {
     var(--canvas);
 }
 
+/* Base element resets — button, a, input, select, textarea */
 button,
 input,
 select,
 textarea {
   font: inherit;
-}
-
-button,
-a,
-input,
-select,
-textarea {
   -webkit-tap-highlight-color: transparent;
 }
 
-button,
-a {
+button {
+  cursor: pointer;
   color: inherit;
 }
 
 a {
   text-decoration: none;
-}
-
-button {
-  cursor: pointer;
+  color: inherit;
 }
 
 button:focus-visible,
@@ -74,11 +70,15 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   outline: 3px solid rgb(91 150 107 / 45%);
+/* App shell — .app-shell */
+
+/* Topbar — .topbar */
+
   outline-offset: 3px;
 }
 
 ::selection {
-  background: #d9efa1;
+  background:var(--green-bright);
   color: var(--green-deep);
 }
 
@@ -98,6 +98,7 @@ textarea:focus-visible {
   min-height: 100vh;
 }
 
+/* Top search bar — .top-search, .top-search input, .top-search kbd */
 .topbar {
   position: sticky;
   z-index: 20;
@@ -112,6 +113,8 @@ textarea:focus-visible {
   background: rgb(250 251 248 / 92%);
   backdrop-filter: blur(18px);
 }
+
+
 
 .brand {
   display: inline-flex;
@@ -578,6 +581,8 @@ h1 span {
 
 .summary-caption {
   position: relative;
+/* Content grid — .content-grid, .purchases-panel */
+
   z-index: 1;
   display: flex;
   align-items: center;
@@ -595,6 +600,7 @@ h1 span {
   color: #d8f28b;
   font-size: 12px;
 }
+
 
 .card-orbit {
   position: absolute;
@@ -780,6 +786,8 @@ h1 span {
   min-width: 0;
   border: 0;
   outline: 0;
+/* Extra filter controls — popup-heading, .popup-reset, .date-filter, .price-filter, .popup-price-input */
+
   background: transparent;
   color: var(--ink);
   font-size: 10px;
@@ -809,9 +817,6 @@ h1 span {
   background: transparent;
   color: #718078;
   font-size: 9px;
-}
-
-.select-filter select {
   padding: 0;
   cursor: pointer;
 }
@@ -851,6 +856,8 @@ h1 span {
   background: #f3f7ef;
   color: #416c4d;
 }
+/* Purchase list — .purchase-list, .purchase-card, .purchase-art, .purchase-info */
+
 
 .filter-count {
   display: grid;
@@ -924,6 +931,8 @@ h1 span {
 .popup-price-input {
   width: 100%;
   min-width: 0;
+/* Purchase meta — .purchase-meta, .purchase-source, .meta-separator, .purchase-list-tag */
+
   min-height: 35px;
   padding: 0 9px;
   border: 1px solid #e8ede7;
@@ -1133,6 +1142,7 @@ h1 span {
   scrollbar-width: thin;
 }
 
+
 .purchase-dialog::backdrop {
   background-color: rgba(17, 35, 26, 0.68);
   backdrop-filter: blur(4px);
@@ -1326,6 +1336,7 @@ h1 span {
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   min-height: 25px;
   padding: 0 8px;
@@ -1627,6 +1638,11 @@ h1 span {
     display: none;
   }
 
+  .sidebar-heading,
+  .sidebar-footer {
+    display: none;
+  }
+
   .list-navigation {
     display: flex;
     width: max-content;
@@ -1649,11 +1665,6 @@ h1 span {
 
   .custom-list-section {
     flex: 0 0 auto;
-  }
-
-  .sidebar-heading,
-  .sidebar-footer {
-    display: none;
   }
 
   .main-content {

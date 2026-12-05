@@ -1,4 +1,7 @@
+<!-- ***************** PriceTrail ******************* -->
+<!-- ******************* Header ******************* -->
 <!doctype html>
+
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -15,10 +18,17 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
+
     <link rel="stylesheet" href="./style.css?v=2" />
+
     <script src="./main.js" defer></script>
   </head>
+
+<!-- ******************* Body ******************* -->
+
   <body>
+
+<!-- *********** Top bar *********** -->
     <div class="app-shell">
       <header class="topbar">
         <a class="brand" href="#" aria-label="PriceTrail home">
@@ -42,6 +52,8 @@
         </label>
 
         <div class="topbar-actions">
+
+
           <button class="icon-button notification-button" type="button" aria-label="Notifications">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
@@ -62,12 +74,18 @@
                 <span>All purchases</span>
                 <span class="nav-count" id="all-count">0</span>
               </button>
+
+
               <button class="nav-item" type="button" data-list="Shopping List" aria-pressed="false">
                 <span class="nav-icon shopping-icon" aria-hidden="true">◷</span>
+
+
                 <span>Shopping List</span>
                 <span class="nav-count" id="shopping-count">0</span>
               </button>
             </nav>
+
+
           </div>
 
           <div class="sidebar-section custom-list-section">
@@ -102,6 +120,8 @@
 
         <main class="main-content">
           <div class="page-heading">
+
+
             <div>
               <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true">✳</span> YOUR PERSONAL PURCHASE JOURNAL</p>
               <h1>Is that  <span> cheaper?</span></h1>
@@ -111,6 +131,8 @@
               <span aria-hidden="true">＋</span> Add a purchase
             </button>
           </div>
+
+
 
           <section class="summary-grid" aria-label="Purchase summary">
             <article class="summary-card spend-card">
@@ -162,6 +184,7 @@
 
                 <button class="text-button" id="clear-filters" type="button">Clear filters</button>
               </div>
+
 
               <div class="filters" aria-label="Filter purchases">
                 <div class="search-filterbar">
@@ -278,9 +301,12 @@
                       <option value="Don Don Donki"></option>
                       <option value="Uniqlo"></option>
                     </datalist>
+
+
                   </div>
                   <div class="field-group">
                     <label for="source-type">Purchase type</label>
+
                     <select id="source-type" name="source_type">
                       <option value="online_platform">Online</option>
                       <option value="physical_store">In store</option>
