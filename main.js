@@ -6,10 +6,6 @@
 // 4. Filtering and rendering   8. Startup
 
 // 1. Demo data and settings **********************************************
-// Each object below describes one purchase. Its property names match the form's
-// name attributes in index.html (for example, item_name and price_sgd).
-// art stores two colours: [background colour, icon colour].
-// A const array can still have items added; const prevents reassigning its name.
 const purchases = [
   {
     id: 1,
@@ -115,9 +111,6 @@ const MAX_LIST_NAME_LENGTH = 40;
 const MAX_SCREENSHOT_BYTES = 10 * 1024 * 1024; // 10 MB
 
 // 2. HTML elements ******************************************************
-// querySelector finds an element using a CSS selector: # means an HTML id.
-// Keep these references together so functions can use elements.purchaseForm,
-// rather than searching the document for the same element each time.
 const elements = {
   // List navigation and counts.
   listNavigation: document.querySelector("#list-navigation"),
@@ -179,7 +172,6 @@ const elements = {
 
 // 3. Page state and date helpers *****************************************
 // State means values that change as someone uses the page.
-// const prevents reassignment; let allows us to assign a different value.
 let activeListName = ALL_PURCHASES;
 let screenshotPreviewUrl = "";
 let nextPurchaseId = purchases.length + 1;
@@ -216,7 +208,6 @@ function daysAgo(numberOfDays) {
 }
 
 // 4. Filtering and rendering ********************************************
-// Filtering chooses data. Rendering turns that data into visible HTML.
 
 // ***********************
 // Function name: getVisiblePurchases()
