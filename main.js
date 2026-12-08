@@ -1,4 +1,15 @@
-// Variables **********************************************
+// *********************** PriceTrail: page behaviour ***********************
+// Reading guide:
+// 1. Demo data and settings     5. List selection and creation
+// 2. HTML elements             6. Purchase form and screenshots
+// 3. Page state and dates      7. Event listeners (user actions)
+// 4. Filtering and rendering   8. Startup
+
+// 1. Demo data and settings **********************************************
+// Each object below describes one purchase. Its property names match the form's
+// name attributes in index.html (for example, item_name and price_sgd).
+// art stores two colours: [background colour, icon colour].
+// A const array can still have items added; const prevents reassigning its name.
 const purchases = [
   {
     id: 1,
@@ -86,7 +97,8 @@ const purchases = [
   },
 ];
 
-const currency = new Intl.NumberFormat("en-SG", {
+// Format prices and dates consistently for Singapore.
+const currencyFormatter = new Intl.NumberFormat("en-SG", {
   style: "currency",
   currency: "SGD",
 });
@@ -96,201 +108,260 @@ const dateFormatter = new Intl.DateTimeFormat("en-SG", {
   year: "numeric",
 });
 
+// Use named settings instead of repeating numbers and special list names.
+const ALL_PURCHASES = "all";
+const DEFAULT_LIST_NAME = "Shopping List";
+const MAX_LIST_NAME_LENGTH = 40;
+const MAX_SCREENSHOT_BYTES = 10 * 1024 * 1024; // 10 MB
+
+// 2. HTML elements ******************************************************
+// querySelector finds an element using a CSS selector: # means an HTML id.
+// Keep these references together so functions can use elements.purchaseForm,
+// rather than searching the document for the same element each time.
 const elements = {
-  allCount: document.querySelector("#all-count"),
-  advancedFilterCount: document.querySelector("#advanced-filter-count"),
-  averageSpend: document.querySelector("#average-spend"),
-  clearAdvancedFilters: document.querySelector("#clear-advanced-filters"),
-  clearFilters: document.querySelector("#clear-filters"),
-  customListCounts: document.querySelectorAll("[data-count-list]"),
-  dateFilter: document.querySelector("#date-filter"),
-  emptyState: document.querySelector("#empty-state"),
-  form: document.querySelector("#purchase-form"),
-  formMessage: document.querySelector("#form-message"),
-  globalSearch: document.querySelector("#global-search"),
-  imagePreview: document.querySelector("#image-preview"),
-  itemCount: document.querySelector("#item-count"),
-  itemName: document.querySelector("#item-name"),
+  // List navigation and counts.
   listNavigation: document.querySelector("#list-navigation"),
-  localSearch: document.querySelector("#purchase-search"),
+  customListNavigation: document.querySelector("#custom-list-navigation"),
+  allCount: document.querySelector("#all-count"),
+  shoppingCount: document.querySelector("#shopping-count"),
+  activeListLabel: document.querySelector("#active-list-label"),
+  listButtonTemplate: document.querySelector("#list-button-template"),
+  listOptionTemplate: document.querySelector("#list-option-template"),
+
+  // Search boxes and purchase filters.
+  globalSearch: document.querySelector("#global-search"),
+  purchaseSearch: document.querySelector("#purchase-search"),
+  sourceTypeFilter: document.querySelector("#source-type-filter"),
+  sourceNameFilter: document.querySelector("#source-name-filter"),
+  dateFilter: document.querySelector("#date-filter"),
   maxPriceFilter: document.querySelector("#price-filter"),
+  clearFiltersButton: document.querySelector("#clear-filters"),
+  clearAdvancedFiltersButton: document.querySelector("#clear-advanced-filters"),
   moreFilters: document.querySelector(".more-filters"),
-  previewImage: document.querySelector("#preview-image"),
-  previewName: document.querySelector("#preview-name"),
-  purchaseDate: document.querySelector("#purchase-date"),
-  purchaseDialog: document.querySelector("#purchase-dialog"),
+  moreFiltersButton: document.querySelector(".filter-button"),
+  advancedFilterCount: document.querySelector("#advanced-filter-count"),
+
+  // Purchase cards, empty results and summary cards.
   purchaseList: document.querySelector("#purchase-list"),
   purchaseTemplate: document.querySelector("#purchase-template"),
+  emptyState: document.querySelector("#empty-state"),
   resultCount: document.querySelector("#result-count"),
-  screenshot: document.querySelector("#screenshot"),
-  sourceNameFilter: document.querySelector("#source-name-filter"),
-  sourceTypeFilter: document.querySelector("#source-type-filter"),
   totalSpend: document.querySelector("#total-spend"),
-  activeListLabel: document.querySelector("#active-list-label"),
+  itemCount: document.querySelector("#item-count"),
+  averageSpend: document.querySelector("#average-spend"),
+
+  // Add a purchase dialog and form.
+  purchaseDialog: document.querySelector("#purchase-dialog"),
+  closePurchaseButton: document.querySelector("#close-purchase-dialog"),
+  purchaseForm: document.querySelector("#purchase-form"),
+  purchaseListOptions: document.querySelector("#purchase-list-options"),
+  formMessage: document.querySelector("#form-message"),
+  itemName: document.querySelector("#item-name"),
+  purchaseDate: document.querySelector("#purchase-date"),
+
+  // Screenshot upload and preview.
+  screenshotInput: document.querySelector("#screenshot"),
+  uploadZone: document.querySelector("#screenshot-upload-zone"),
+  imagePreview: document.querySelector("#image-preview"),
+  previewImage: document.querySelector("#preview-image"),
+  previewName: document.querySelector("#preview-name"),
+  removeImageButton: document.querySelector("#remove-image"),
+
+  // Create a list dialog and form.
+  listDialog: document.querySelector("#list-dialog"),
+  openListButton: document.querySelector("#open-list-dialog"),
+  closeListButton: document.querySelector("#close-list-dialog"),
+  cancelListButton: document.querySelector("#cancel-list-dialog"),
+  listForm: document.querySelector("#list-form"),
+  listName: document.querySelector("#list-name"),
+  listMessage: document.querySelector("#list-message"),
 };
 
-let activeList = "all";
-let previewUrl = "";
-let nextId = purchases.length + 1;
-const objectUrls = new Set();
-elements.purchaseDate.value = today();
+// 3. Page state and date helpers *****************************************
+// State means values that change as someone uses the page.
+// const prevents reassignment; let allows us to assign a different value.
+let activeListName = ALL_PURCHASES;
+let screenshotPreviewUrl = "";
+let nextPurchaseId = purchases.length + 1;
 
-// Functions **********************************************
-
-  // ***********************
-  // Function name: today()
-  // Objective: Get today's date (in local time) as a string in YYYY-MM-DD format
-  // Explanation: Creates a Date object representing midnight UTC of the current day, then converts it to ISO format and slices to get just the date portion (YYYY-MM-DD). This ensures we get the local date regardless of timezone.
-  // ***********************
-
-const today = () => {
-  const date = new Date();
-  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+// ***********************
+// Function name: formatLocalDate(date)
+// Objective: Format a local date for HTML date inputs.
+// Explanation: Adjust for the timezone before taking the YYYY-MM-DD part.
+// ***********************
+function formatLocalDate(date) {
+  const timezoneOffset = date.getTimezoneOffset() * 60_000;
+  const localDate = new Date(date.getTime() - timezoneOffset);
   return localDate.toISOString().slice(0, 10);
-};
+}
 
-  // ***********************
-  // Function name: daysAgo(days)
-  // Objective: Get a date string N days ago in YYYY-MM-DD format
-  // Explanation: Creates a Date object, subtracts the specified number of days from today's date, then converts to ISO format and slices to get just the date portion.
-  // ***********************
+// ***********************
+// Function name: today()
+// Objective: Get today's date as YYYY-MM-DD.
+// Explanation: Reuse the local date formatter for the current date and time.
+// ***********************
+function today() {
+  return formatLocalDate(new Date());
+}
 
-  const daysAgo = (days) => {
+// ***********************
+// Function name: daysAgo(numberOfDays)
+// Objective: Give the demo purchases dates relative to today.
+// Explanation: Move a date back by the requested number of days, then format it.
+// ***********************
+function daysAgo(numberOfDays) {
   const date = new Date();
-  date.setDate(date.getDate() - days);
-  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return localDate.toISOString().slice(0, 10);
-};
+  date.setDate(date.getDate() - numberOfDays);
+  return formatLocalDate(date);
+}
 
-  // ***********************
-  // Function name: getVisiblePurchases()
-  // Objective: Filter and sort purchases based on active filters
-  // Explanation: Takes search query, source type, source name, date range, and price limit as filter criteria from the UI elements. Filters purchases that match all selected criteria, then sorts them in descending order by purchase date (newest first).
-  // ***********************
+// 4. Filtering and rendering ********************************************
+// Filtering chooses data. Rendering turns that data into visible HTML.
 
-  function getVisiblePurchases() {
-  const query = elements.localSearch.value.trim().toLocaleLowerCase();
+// ***********************
+// Function name: getVisiblePurchases()
+// Objective: Find purchases that match the selected list and filters.
+// Explanation: filter() keeps matching purchases; sort() puts newer dates first.
+// ***********************
+function getVisiblePurchases() {
+  const searchQuery = elements.purchaseSearch.value.trim().toLocaleLowerCase();
   const sourceType = elements.sourceTypeFilter.value;
   const sourceName = elements.sourceNameFilter.value;
   const earliestDate = elements.dateFilter.value;
-  const maxPrice = elements.maxPriceFilter.value;
+  const maximumPrice = elements.maxPriceFilter.value;
 
-  return purchases
-    .filter((purchase) => {
-      const matchesList =
-        activeList === "all" || purchase.lists.includes(activeList);
-      const searchableText = [
-        purchase.item_name,
-        purchase.specifications,
-        purchase.source_name,
-      ]
-        .join(" ")
-        .toLocaleLowerCase();
-      const matchesQuery = !query || searchableText.includes(query);
-      const matchesSourceType =
-        !sourceType || purchase.source_type === sourceType;
-      const matchesSourceName =
-        !sourceName || purchase.source_name === sourceName;
-      const matchesDate =
-        !earliestDate || purchase.purchase_date >= earliestDate;
-      const matchesPrice =
-        maxPrice === "" || purchase.price_sgd <= Number(maxPrice);
+  const matchingPurchases = purchases.filter((purchase) => {
+    const searchableText = [
+      purchase.item_name,
+      purchase.specifications,
+      purchase.source_name,
+    ]
+      .join(" ")
+      .toLocaleLowerCase();
 
-      return (
-        matchesList &&
-        matchesQuery &&
-        matchesSourceType &&
-        matchesSourceName &&
-        matchesDate &&
-        matchesPrice
-      );
-    })
-    .sort((left, right) =>
-      right.purchase_date.localeCompare(left.purchase_date),
+    // An empty filter accepts every value for that field.
+    const matchesList =
+      activeListName === ALL_PURCHASES || purchase.lists.includes(activeListName);
+    const matchesSearch =
+      searchQuery === "" || searchableText.includes(searchQuery);
+    const matchesSourceType =
+      sourceType === "" || purchase.source_type === sourceType;
+    const matchesStore =
+      sourceName === "" || purchase.source_name === sourceName;
+    const matchesDate =
+      earliestDate === "" || purchase.purchase_date >= earliestDate;
+    const matchesPrice =
+      maximumPrice === "" || purchase.price_sgd <= Number(maximumPrice);
+
+    return (
+      matchesList &&
+      matchesSearch &&
+      matchesSourceType &&
+      matchesStore &&
+      matchesDate &&
+      matchesPrice
     );
+  });
+
+  // YYYY-MM-DD strings sort in the same order as their calendar dates.
+  matchingPurchases.sort((left, right) => {
+    return right.purchase_date.localeCompare(left.purchase_date);
+  });
+
+  return matchingPurchases;
 }
 
-  // ***********************
-  // Function name: updateSourceOptions()
-  // Objective: Update source name filter dropdown options based on available purchases
-  // Explanation: Extracts unique source names from all purchases, sorts them alphabetically, then populates the source name filter dropdown with these options while keeping any previously selected value.
-  // ***********************
-
-  function updateSourceOptions() {
+// ***********************
+// Function name: updateSourceOptions()
+// Objective: Fill the store filter with the stores in our purchase data.
+// Explanation: Collect unique names, sort them, and preserve the current choice.
+// ***********************
+function updateSourceOptions() {
   const selectedSource = elements.sourceNameFilter.value;
-  const sources = [...new Set(purchases.map((purchase) => purchase.source_name))]
-    .sort((left, right) => left.localeCompare(right));
+  const storeNames = [];
+
+  for (const purchase of purchases) {
+    if (!storeNames.includes(purchase.source_name)) {
+      storeNames.push(purchase.source_name);
+    }
+  }
+  storeNames.sort((left, right) => left.localeCompare(right));
+
   const placeholder = document.createElement("option");
   placeholder.value = "";
   placeholder.textContent = "Any store";
   elements.sourceNameFilter.replaceChildren(placeholder);
 
-  for (const source of sources) {
+  for (const storeName of storeNames) {
     const option = document.createElement("option");
-    option.value = source;
-    option.textContent = source;
+    option.value = storeName;
+    option.textContent = storeName;
     elements.sourceNameFilter.append(option);
   }
 
-  if (sources.includes(selectedSource)) {
+  if (storeNames.includes(selectedSource)) {
     elements.sourceNameFilter.value = selectedSource;
   }
 }
 
-  // ***********************
-  // Function name: updateListCounts()
-  // Objective: Update count displays for different shopping lists
-  // Explanation: Updates the total purchase count and the "Shopping List" category count, then iterates through all custom list elements to update their respective counts based on how many purchases belong to each list.
-  // ***********************
-
-  function updateListCounts() {
+// ***********************
+// Function name: updateListCounts()
+// Objective: Show how many purchases belong to each sidebar list.
+// Explanation: Counts use all purchases, even when search filters hide some cards.
+// ***********************
+function updateListCounts() {
   elements.allCount.textContent = String(purchases.length);
-  document.querySelector("#shopping-count").textContent = String(
-    purchases.filter((purchase) => purchase.lists.includes("Shopping List"))
-      .length,
+  elements.shoppingCount.textContent = String(
+    purchases.filter((purchase) => purchase.lists.includes(DEFAULT_LIST_NAME)).length,
   );
 
-  for (const count of elements.customListCounts) {
+  // Read these spans again so newly created lists are included too.
+  const customCounts = elements.customListNavigation.querySelectorAll(
+    "[data-count-list]",
+  );
+  for (const count of customCounts) {
+    // data-count-list in HTML becomes dataset.countList in JavaScript.
     const listName = count.dataset.countList;
-    count.textContent = String(
-      purchases.filter((purchase) => purchase.lists.includes(listName)).length,
-    );
+    const matchingPurchases = purchases.filter((purchase) => {
+      return purchase.lists.includes(listName);
+    });
+    count.textContent = String(matchingPurchases.length);
   }
 }
 
-  // ***********************
-  // Function name: makePurchaseCard(purchase)
-  // Objective: Create a purchase card HTML element from purchase data
-  // Explanation: Clones a template purchase card and populates it with the purchase details including item name, price (formatted in SGD), specifications, source name, formatted purchase date, list tags, and either an image thumbnail or icon/art styling.
-  // ***********************
-
-  function makePurchaseCard(purchase) {
+// ***********************
+// Function name: makePurchaseCard(purchase)
+// Objective: Build one purchase card from the HTML template.
+// Explanation: cloneNode(true) copies the template and its children; textContent
+// safely inserts names and details as text, including characters such as < or &.
+// ***********************
+function makePurchaseCard(purchase) {
   const card = elements.purchaseTemplate.content.firstElementChild.cloneNode(true);
-  const art = card.querySelector(".purchase-art");
-  const image = purchase.screenshot_url;
+  const artwork = card.querySelector(".purchase-art");
 
-  if (image) {
+  if (purchase.screenshot_url) {
     const thumbnail = document.createElement("img");
-    thumbnail.src = image;
+    thumbnail.src = purchase.screenshot_url;
     thumbnail.alt = "";
-    art.append(thumbnail);
+    artwork.append(thumbnail);
   } else {
-    art.textContent = purchase.icon || "✦";
-    art.style.setProperty("--art-bg", purchase.art?.[0] || "#edf2e9");
-    art.style.setProperty("--art-color", purchase.art?.[1] || "#69856c");
+    const artworkColours = purchase.art || ["#edf2e9", "#69856c"];
+    artwork.textContent = purchase.icon || "✦";
+    artwork.style.setProperty("--art-bg", artworkColours[0] || "#edf2e9");
+    artwork.style.setProperty("--art-color", artworkColours[1] || "#69856c");
   }
 
   card.querySelector(".purchase-name").textContent = purchase.item_name;
-  card.querySelector(".purchase-price").textContent = currency.format(
+  card.querySelector(".purchase-price").textContent = currencyFormatter.format(
     purchase.price_sgd,
   );
   card.querySelector(".purchase-details").textContent =
     purchase.specifications || "No extra details added";
   card.querySelector(".purchase-source").textContent = purchase.source_name;
 
-  const time = card.querySelector(".purchase-date");
-  time.dateTime = purchase.purchase_date;
-  time.textContent = dateFormatter.format(
+  const dateLabel = card.querySelector(".purchase-date");
+  dateLabel.dateTime = purchase.purchase_date;
+  dateLabel.textContent = dateFormatter.format(
     new Date(`${purchase.purchase_date}T12:00:00`),
   );
 
@@ -300,317 +371,512 @@ const today = () => {
   return card;
 }
 
-  // ***********************
-  // Function name: renderPurchases()
-  // Objective: Render the filtered purchases list and update UI statistics
-  // Explanation: Shows/hides advanced filter indicator based on active filters, gets visible purchases from filtering logic, creates card elements for each purchase, updates the empty state visibility, displays result count, and calculates/updates total spend, item count, and average spend values.
-  // ***********************
-
-  function renderPurchases() {
-  const activeAdvancedFilters = [
-    elements.dateFilter.value,
-    elements.maxPriceFilter.value,
-  ].filter(Boolean).length;
-  elements.advancedFilterCount.textContent = String(activeAdvancedFilters);
-  elements.advancedFilterCount.hidden = activeAdvancedFilters === 0;
-
-  const visiblePurchases = getVisiblePurchases();
-  const fragment = document.createDocumentFragment();
-
+// ***********************
+// Function name: updateSummary(visiblePurchases)
+// Objective: Update totals for the purchases currently shown.
+// Explanation: Add the prices, then divide by the count to get the average.
+// ***********************
+function updateSummary(visiblePurchases) {
+  let totalSpend = 0;
   for (const purchase of visiblePurchases) {
-    fragment.append(makePurchaseCard(purchase));
+    totalSpend += purchase.price_sgd;
   }
 
-  elements.purchaseList.replaceChildren(fragment);
-  elements.emptyState.hidden = visiblePurchases.length > 0;
-  elements.purchaseList.hidden = visiblePurchases.length === 0;
-  elements.resultCount.textContent = String(visiblePurchases.length);
+  let averageSpend = 0;
+  if (visiblePurchases.length > 0) {
+    averageSpend = totalSpend / visiblePurchases.length;
+  }
 
-  const total = visiblePurchases.reduce(
-    (sum, purchase) => sum + purchase.price_sgd,
-    0,
-  );
-  elements.totalSpend.textContent = currency.format(total);
+  elements.totalSpend.textContent = currencyFormatter.format(totalSpend);
   elements.itemCount.textContent = String(visiblePurchases.length);
-  elements.averageSpend.textContent = currency.format(
-    visiblePurchases.length ? total / visiblePurchases.length : 0,
-  );
+  elements.averageSpend.textContent = currencyFormatter.format(averageSpend);
 }
 
-  // ***********************
-  // Function name: selectList(listName)
-  // Objective: Select a specific shopping list and update UI accordingly
-  // Explanation: Updates the active list state, toggles the "is-active" class and aria-pressed attribute on buttons matching the selected list, updates the active list label text based on selection (either general message or list-specific), and re-renders purchases filtered by the selected list.
-  // ***********************
+// ***********************
+// Function name: updateAdvancedFilterCount()
+// Objective: Show how many date/price filters are active.
+// Explanation: Count filled inputs and hide the badge when both are empty.
+// ***********************
+function updateAdvancedFilterCount() {
+  let count = 0;
+  if (elements.dateFilter.value !== "") {
+    count += 1;
+  }
+  if (elements.maxPriceFilter.value !== "") {
+    count += 1;
+  }
 
-  function selectList(listName) {
-  activeList = listName;
+  elements.advancedFilterCount.textContent = String(count);
+  elements.advancedFilterCount.hidden = count === 0;
+}
 
-  for (const button of document.querySelectorAll("[data-list]")) {
-    const isActive = button.dataset.list === activeList;
+// ***********************
+// Function name: renderPurchases()
+// Objective: Refresh the purchase cards, empty message and summary.
+// Explanation: Build the matching cards in a temporary fragment, then replace
+// the displayed list. The fragment lets us insert all cards in one step.
+// ***********************
+function renderPurchases() {
+  const visiblePurchases = getVisiblePurchases();
+  const cards = document.createDocumentFragment();
+  for (const purchase of visiblePurchases) {
+    cards.append(makePurchaseCard(purchase));
+  }
+
+  elements.purchaseList.replaceChildren(cards);
+  elements.purchaseList.hidden = visiblePurchases.length === 0;
+  elements.emptyState.hidden = visiblePurchases.length > 0;
+  elements.resultCount.textContent = String(visiblePurchases.length);
+  updateSummary(visiblePurchases);
+  updateAdvancedFilterCount();
+}
+
+// 5. List selection and creation ****************************************
+
+// ***********************
+// Function name: selectList(listName)
+// Objective: Change the list being viewed.
+// Explanation: Update state, mark the active navigation button and redraw cards.
+// ***********************
+function selectList(listName) {
+  activeListName = listName;
+  const buttons = document.querySelectorAll("[data-list]");
+  for (const button of buttons) {
+    const isActive = button.dataset.list === activeListName;
     button.classList.toggle("is-active", isActive);
     button.setAttribute("aria-pressed", String(isActive));
   }
 
-  elements.activeListLabel.textContent =
-    activeList === "all"
-      ? "A little history goes a long way."
-      : `A little history from ${activeList}.`;
+  if (activeListName === ALL_PURCHASES) {
+    elements.activeListLabel.textContent = "A little history goes a long way.";
+  } else {
+    elements.activeListLabel.textContent = `A little history from ${activeListName}.`;
+  }
   renderPurchases();
 }
 
-  // ***********************
-  // Function name: setFormMessage(message, kind)
-  // Objective: Display a form feedback message (success or error)
-  // Explanation: Sets the form message text and applies a CSS class based on the kind parameter ("success" or "error") to style the message appropriately for user feedback.
-  // ***********************
+// ***********************
+// Function name: selectPurchaseList()
+// Objective: Default a new purchase to the list currently being viewed.
+// Explanation: In All purchases, use Shopping List; otherwise use the active list.
+// ***********************
+function selectPurchaseList() {
+  let selectedList = activeListName;
+  if (activeListName === ALL_PURCHASES) {
+    selectedList = DEFAULT_LIST_NAME;
+  }
 
-  function setFormMessage(message, kind = "success") {
+  const checkboxes = elements.purchaseListOptions.querySelectorAll("input");
+  for (const checkbox of checkboxes) {
+    checkbox.checked = checkbox.value === selectedList;
+  }
+}
+
+// ***********************
+// Function name: getListNameError(listName)
+// Objective: Check whether a proposed list name is allowed.
+// Explanation: Return a message for blank, long, duplicate or reserved names;
+// an empty string means the name is valid. Ignore case when comparing names.
+// ***********************
+function getListNameError(listName) {
+  if (listName === "") {
+    return "Enter a name for your list.";
+  }
+  if (listName.length > MAX_LIST_NAME_LENGTH) {
+    return "Keep your list name to 40 characters or fewer.";
+  }
+
+  const lowercaseName = listName.toLocaleLowerCase();
+  const duplicateMessage = "That list name is already in use. Choose another name.";
+  if (lowercaseName === ALL_PURCHASES || lowercaseName === "all purchases") {
+    return duplicateMessage;
+  }
+
+  for (const button of document.querySelectorAll("[data-list]")) {
+    if (button.dataset.list.toLocaleLowerCase() === lowercaseName) {
+      return duplicateMessage;
+    }
+  }
+  return "";
+}
+
+// ***********************
+// Function name: makeListButton(listName)
+// Objective: Build a sidebar button for a new list.
+// Explanation: Copy #list-button-template and fill in its label and count key.
+// ***********************
+function makeListButton(listName) {
+  const button = elements.listButtonTemplate.content.firstElementChild.cloneNode(true);
+  button.dataset.list = listName;
+  button.title = listName;
+  button.querySelector(".nav-list-name").textContent = listName;
+  button.querySelector(".nav-count").dataset.countList = listName;
+  return button;
+}
+
+// ***********************
+// Function name: makeListOption(listName)
+// Objective: Build a checkbox for the purchase form's list picker.
+// Explanation: Copy #list-option-template and use the name as its label and value.
+// ***********************
+function makeListOption(listName) {
+  const option = elements.listOptionTemplate.content.firstElementChild.cloneNode(true);
+  option.querySelector("input").value = listName;
+  option.querySelector(".list-option-name").textContent = listName;
+  return option;
+}
+
+// ***********************
+// Function name: clearListError()
+// Objective: Remove an old list validation message.
+// Explanation: Clear both the visible text and the input's accessibility state.
+// ***********************
+function clearListError() {
+  elements.listMessage.textContent = "";
+  elements.listName.removeAttribute("aria-invalid");
+}
+
+// ***********************
+// Function name: openListDialog()
+// Objective: Open an empty Create a list form.
+// Explanation: Reset the previous entry and error before showing the modal dialog.
+// ***********************
+function openListDialog() {
+  elements.listForm.reset();
+  clearListError();
+  elements.listDialog.showModal();
+}
+
+// ***********************
+// Function name: handleCreateList(event)
+// Objective: Validate and create a custom list without reloading the page.
+// Explanation: Add its sidebar button and form checkbox, then select the new list.
+// ***********************
+function handleCreateList(event) {
+  event.preventDefault();
+  // trim() removes outer spaces; this expression merges repeated inner spaces.
+  const listName = elements.listName.value.trim().replace(/\s+/g, " ");
+  const errorMessage = getListNameError(listName);
+  if (errorMessage !== "") {
+    elements.listMessage.textContent = errorMessage;
+    elements.listName.setAttribute("aria-invalid", "true");
+    elements.listName.focus();
+    return;
+  }
+
+  const button = makeListButton(listName);
+  elements.customListNavigation.append(button);
+  elements.purchaseListOptions.append(makeListOption(listName));
+  elements.listDialog.close();
+  selectList(listName);
+  button.focus({ preventScroll: true });
+  button.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+// 6. Purchase form and screenshots **************************************
+
+// ***********************
+// Function name: setFormMessage(message, kind)
+// Objective: Show purchase form feedback, or clear it with an empty message.
+// Explanation: The is-success / is-error CSS classes choose the message colour.
+// ***********************
+function setFormMessage(message, kind = "success") {
   elements.formMessage.textContent = message;
   elements.formMessage.className = `form-message is-${kind}`;
 }
 
-  // ***********************
-  // Function name: clearScreenshotPreview()
-  // Objective: Clear the screenshot/image preview when removed
-  // Explanation: Revokes and removes any existing image object URL to free memory, clears the file input value, hides the preview elements, and resets their text/attributes to empty state.
-  // ***********************
-
-  function clearScreenshotPreview() {
-  if (previewUrl) {
-    URL.revokeObjectURL(previewUrl);
-    objectUrls.delete(previewUrl);
-    previewUrl = "";
+// ***********************
+// Function name: openPurchaseDialog()
+// Objective: Open the purchase form with the active list selected.
+// Explanation: showModal() displays the dialog; focus() puts the cursor in its name field.
+// ***********************
+function openPurchaseDialog() {
+  if (!elements.purchaseDialog.open) {
+    selectPurchaseList();
+    elements.purchaseDialog.showModal();
   }
+  elements.itemName.focus({ preventScroll: true });
+}
 
-  elements.screenshot.value = "";
+// ***********************
+// Function name: resetScreenshotFields()
+// Objective: Empty the screenshot input and hide its preview.
+// Explanation: This only resets the form display; a saved card can still use its image URL.
+// ***********************
+function resetScreenshotFields() {
+  elements.screenshotInput.value = "";
   elements.previewImage.removeAttribute("src");
   elements.previewName.textContent = "";
   elements.imagePreview.hidden = true;
 }
 
-  // ***********************
-  // Function name: handleScreenshotChange()
-  // Objective: Handle image file selection for preview
-  // Explanation: Validates the uploaded file (checks it exists, is an image type, and is under 10MB), clears any previous preview URL if exists, creates a new object URL for the selected image, updates the preview display with the image source and filename, and clears any form messages.
-  // ***********************
+// ***********************
+// Function name: clearScreenshotPreview()
+// Objective: Remove the unsaved screenshot and release its temporary URL.
+// Explanation: revokeObjectURL() frees an image URL that no saved purchase uses.
+// ***********************
+function clearScreenshotPreview() {
+  if (screenshotPreviewUrl !== "") {
+    URL.revokeObjectURL(screenshotPreviewUrl);
+    screenshotPreviewUrl = "";
+  }
+  resetScreenshotFields();
+}
 
-  function handleScreenshotChange() {
-  const file = elements.screenshot.files?.[0];
+// ***********************
+// Function name: handleScreenshotChange()
+// Objective: Validate and preview a selected screenshot.
+// Explanation: Accept images up to 10 MB and create a temporary browser URL for display.
+// ***********************
+function handleScreenshotChange() {
+  const file = elements.screenshotInput.files[0];
   if (!file) {
     return;
   }
 
   if (!file.type.startsWith("image/")) {
-    elements.screenshot.value = "";
+    elements.screenshotInput.value = "";
     setFormMessage("Choose an image file to preview.", "error");
     return;
   }
-
-  if (file.size > 10 * 1024 * 1024) {
-    elements.screenshot.value = "";
+  if (file.size > MAX_SCREENSHOT_BYTES) {
+    elements.screenshotInput.value = "";
     setFormMessage("That image is over 10 MB. Choose a smaller one.", "error");
     return;
   }
 
-  if (previewUrl) {
-    URL.revokeObjectURL(previewUrl);
-    objectUrls.delete(previewUrl);
+  if (screenshotPreviewUrl !== "") {
+    URL.revokeObjectURL(screenshotPreviewUrl);
   }
-  previewUrl = URL.createObjectURL(file);
-  objectUrls.add(previewUrl);
-  elements.previewImage.src = previewUrl;
+  screenshotPreviewUrl = URL.createObjectURL(file);
+  elements.previewImage.src = screenshotPreviewUrl;
   elements.previewName.textContent = file.name;
   elements.imagePreview.hidden = false;
-  elements.formMessage.textContent = "";
-  elements.formMessage.className = "form-message";
+  setFormMessage("");
 }
 
-  // ***********************
-  // Function name: handleSubmit(event)
-  // Objective: Process form submission to add a new purchase
-  // Explanation: Prevents default form submission, collects form data (items, price, date, source, lists), validates the price is positive and finite, creates a new purchase object with auto-generated ID and current timestamp, prepends it to purchases array, clears preview and form, updates UI counts, displays success message, and focuses on item name input.
-  // ***********************
-
-  function handleSubmit(event) {
+// ***********************
+// Function name: handlePurchaseSubmit(event)
+// Objective: Save a purchase from the form without reloading the page.
+// Explanation: FormData reads inputs by their HTML name attributes. Save the
+// values, reset the form and update the page. The demo has no database.
+// ***********************
+function handlePurchaseSubmit(event) {
   event.preventDefault();
-
-  const formData = new FormData(elements.form);
-  const listNames = formData.getAll("lists");
+  const formData = new FormData(elements.purchaseForm);
   const price = Number(formData.get("price_sgd"));
-
   if (!Number.isFinite(price) || price <= 0) {
     setFormMessage("Enter a price greater than S$0.00.", "error");
     return;
   }
 
   const purchase = {
-    id: nextId++,
+    id: nextPurchaseId,
     item_name: String(formData.get("item_name")).trim(),
     specifications: String(formData.get("specifications")).trim(),
     price_sgd: price,
     purchase_date: String(formData.get("purchase_date") || today()),
     source_type: String(formData.get("source_type")),
     source_name: String(formData.get("source_name")).trim(),
-    lists: listNames.map(String),
-    screenshot_url: previewUrl,
+    lists: formData.getAll("lists"),
+    screenshot_url: screenshotPreviewUrl,
     icon: "✦",
     art: ["#e9f1e4", "#668b68"],
   };
-
+  nextPurchaseId += 1;
   purchases.unshift(purchase);
-  previewUrl = "";
-  elements.form.reset();
+
+  // The saved purchase now owns this URL, so do not revoke it when resetting.
+  screenshotPreviewUrl = "";
+  elements.purchaseForm.reset();
+  selectPurchaseList();
   elements.purchaseDate.value = today();
-  elements.imagePreview.hidden = true;
-  elements.previewImage.removeAttribute("src");
-  elements.previewName.textContent = "";
+  resetScreenshotFields();
   updateSourceOptions();
   updateListCounts();
-  setFormMessage("Saved to your purchase journal.", "success");
   renderPurchases();
-
+  setFormMessage("Saved to your purchase journal.", "success");
   elements.itemName.focus({ preventScroll: true });
 }
 
-// Event Listeners **********************************************
+// 7. Event listeners: responding to user actions *************************
+// Handlers receive an event object describing what was clicked, typed or dropped.
 
-elements.listNavigation.addEventListener("click", (event) => {
+// ***********************
+// Function name: handleListNavigation(event)
+// Objective: Select whichever list button was clicked.
+// Explanation: closest() finds the button even when its child icon was clicked.
+// Listening on the navigation container also handles buttons added later.
+// ***********************
+function handleListNavigation(event) {
   const button = event.target.closest("[data-list]");
   if (button) {
     selectList(button.dataset.list);
   }
-});
-
-document
-  .querySelector("#custom-list-navigation")
-  .addEventListener("click", (event) => {
-    const button = event.target.closest("[data-list]");
-    if (button) {
-      selectList(button.dataset.list);
-    }
-  });
-
-elements.globalSearch.addEventListener("input", () => {
-  elements.localSearch.value = elements.globalSearch.value;
-  renderPurchases();
-});
-
-elements.localSearch.addEventListener("input", () => {
-  elements.globalSearch.value = elements.localSearch.value;
-  renderPurchases();
-});
-
-for (const filter of [
-  elements.sourceTypeFilter,
-  elements.sourceNameFilter,
-  elements.dateFilter,
-  elements.maxPriceFilter,
-]) {
-  filter.addEventListener("input", renderPurchases);
-  filter.addEventListener("change", renderPurchases);
 }
 
-elements.clearFilters.addEventListener("click", () => {
+// ***********************
+// Function name: handleSearchInput(event)
+// Objective: Keep the header and purchase search boxes in sync.
+// Explanation: Copy the edited value into both boxes, then refresh the cards.
+// ***********************
+function handleSearchInput(event) {
+  const searchText = event.target.value;
+  elements.globalSearch.value = searchText;
+  elements.purchaseSearch.value = searchText;
+  renderPurchases();
+}
+
+// ***********************
+// Function name: clearFilters()
+// Objective: Clear search and all purchase filters.
+// Explanation: Reset the input values while keeping the selected sidebar list.
+// ***********************
+function clearFilters() {
   elements.globalSearch.value = "";
-  elements.localSearch.value = "";
+  elements.purchaseSearch.value = "";
   elements.sourceTypeFilter.value = "";
   elements.sourceNameFilter.value = "";
   elements.dateFilter.value = "";
   elements.maxPriceFilter.value = "";
   renderPurchases();
-});
+}
 
-elements.clearAdvancedFilters.addEventListener("click", () => {
+// ***********************
+// Function name: clearAdvancedFilters()
+// Objective: Clear only the More filters popup's date and price fields.
+// Explanation: Keep search, store, source type and selected list unchanged.
+// ***********************
+function clearAdvancedFilters() {
   elements.dateFilter.value = "";
   elements.maxPriceFilter.value = "";
   renderPurchases();
-});
-
-elements.moreFilters.addEventListener("toggle", () => {
-  elements.moreFilters
-    .querySelector("summary")
-    .setAttribute("aria-expanded", String(elements.moreFilters.open));
-});
-
-document.addEventListener("click", (event) => {
-  if (
-    elements.moreFilters.open &&
-    !elements.moreFilters.contains(event.target)
-  ) {
-    elements.moreFilters.open = false;
-  }
-});
-
-elements.form.addEventListener("submit", handleSubmit);
-elements.screenshot.addEventListener("change", handleScreenshotChange);
-document.querySelector("#remove-image").addEventListener("click", () => {
-  clearScreenshotPreview();
-});
-
-for (const opener of document.querySelectorAll("[data-open-purchase-dialog]")) {
-  opener.addEventListener("click", () => {
-    if (!elements.purchaseDialog.open) {
-      elements.purchaseDialog.showModal();
-    }
-    elements.itemName.focus({ preventScroll: true });
-  });
 }
 
-document
-  .querySelector("#close-purchase-dialog")
-  .addEventListener("click", () => {
-    elements.purchaseDialog.close();
-  });
-
-elements.purchaseDialog.addEventListener("click", (event) => {
-  if (event.target === elements.purchaseDialog) {
-    elements.purchaseDialog.close();
-  }
-});
-
-document.addEventListener("keydown", (event) => {
+// ***********************
+// Function name: handleKeyboardShortcut(event)
+// Objective: Support Escape for filters and Ctrl/Cmd + K for search.
+// Explanation: Use the purchase search when the smaller screen hides the header search.
+// ***********************
+function handleKeyboardShortcut(event) {
   if (event.key === "Escape" && elements.moreFilters.open) {
     elements.moreFilters.open = false;
-    elements.moreFilters.querySelector("summary").focus();
+    elements.moreFiltersButton.focus();
     return;
   }
 
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
-    const search =
-      window.matchMedia("(max-width: 760px)").matches
-        ? elements.localSearch
-        : elements.globalSearch;
-    search.focus();
+    if (window.matchMedia("(max-width: 760px)").matches) {
+      elements.purchaseSearch.focus();
+    } else {
+      elements.globalSearch.focus();
+    }
   }
-});
+}
 
-// Handle screenshot upload interactions
-const uploadZone = document.getElementById("screenshot-upload-zone");
-
-uploadZone.addEventListener("click", () => {
-  elements.screenshot.click();
-});
-
-uploadZone.addEventListener("dragover", (e) => {
-  e.preventDefault();
-  uploadZone.classList.add("is-dragging");
-});
-
-uploadZone.addEventListener("dragleave", () => {
-  uploadZone.classList.remove("is-dragging");
-});
-
-uploadZone.addEventListener("drop", (e) => {
-  e.preventDefault();
-  uploadZone.classList.remove("is-dragging");
-  const files = e.dataTransfer.files;
-  if (files && files.length > 0) {
-    const file = files[0];
-    const dataTransferEvent = new DataTransfer();
-    dataTransferEvent.items.add(file);
-    elements.screenshot.files = dataTransferEvent.files;
-    handleScreenshotChange();
+// ***********************
+// Function name: handleScreenshotDrop(event)
+// Objective: Accept the first file dropped onto the screenshot upload area.
+// Explanation: Transfer it into the file input, then reuse the normal preview handler.
+// ***********************
+function handleScreenshotDrop(event) {
+  event.preventDefault();
+  elements.uploadZone.classList.remove("is-dragging");
+  const file = event.dataTransfer.files[0];
+  if (!file) {
+    return;
   }
-});
+
+  const fileTransfer = new DataTransfer();
+  fileTransfer.items.add(file);
+  elements.screenshotInput.files = fileTransfer.files;
+  handleScreenshotChange();
+}
+
+// ***********************
+// Function name: setupEventListeners()
+// Objective: Connect page controls to the functions above.
+// Explanation: addEventListener() runs a handler when its named event happens.
+// Short callbacks below handle simple actions such as closing a dialog.
+// ***********************
+function setupEventListeners() {
+  // Sidebar lists and search boxes.
+  elements.listNavigation.addEventListener("click", handleListNavigation);
+  elements.customListNavigation.addEventListener("click", handleListNavigation);
+  elements.globalSearch.addEventListener("input", handleSearchInput);
+  elements.purchaseSearch.addEventListener("input", handleSearchInput);
+
+  // Purchase filters and their popup.
+  const filterInputs = [
+    elements.sourceTypeFilter,
+    elements.sourceNameFilter,
+    elements.dateFilter,
+    elements.maxPriceFilter,
+  ];
+  for (const input of filterInputs) {
+    input.addEventListener("input", renderPurchases);
+    input.addEventListener("change", renderPurchases);
+  }
+  elements.clearFiltersButton.addEventListener("click", clearFilters);
+  elements.clearAdvancedFiltersButton.addEventListener("click", clearAdvancedFilters);
+  elements.moreFilters.addEventListener("toggle", () => {
+    elements.moreFiltersButton.setAttribute("aria-expanded", String(elements.moreFilters.open));
+  });
+  document.addEventListener("click", (event) => {
+    if (!elements.moreFilters.contains(event.target)) {
+      elements.moreFilters.open = false;
+    }
+  });
+
+  // Create a list dialog.
+  elements.openListButton.addEventListener("click", openListDialog);
+  elements.closeListButton.addEventListener("click", () => elements.listDialog.close());
+  elements.cancelListButton.addEventListener("click", () => elements.listDialog.close());
+  elements.listName.addEventListener("input", clearListError);
+  elements.listForm.addEventListener("submit", handleCreateList);
+
+  // Add a purchase dialog (both Add a purchase buttons share this handler).
+  const purchaseButtons = document.querySelectorAll("[data-open-purchase-dialog]");
+  for (const button of purchaseButtons) {
+    button.addEventListener("click", openPurchaseDialog);
+  }
+  elements.closePurchaseButton.addEventListener("click", () => elements.purchaseDialog.close());
+  elements.purchaseDialog.addEventListener("click", (event) => {
+    if (event.target === elements.purchaseDialog) {
+      elements.purchaseDialog.close();
+    }
+  });
+  elements.purchaseForm.addEventListener("submit", handlePurchaseSubmit);
+
+  // The upload label's for="screenshot" opens the file chooser without JavaScript.
+  elements.screenshotInput.addEventListener("change", handleScreenshotChange);
+  elements.removeImageButton.addEventListener("click", clearScreenshotPreview);
+  elements.uploadZone.addEventListener("dragover", (event) => {
+    event.preventDefault(); // Allow a file to be dropped here.
+    elements.uploadZone.classList.add("is-dragging");
+  });
+  elements.uploadZone.addEventListener("dragleave", () => {
+    elements.uploadZone.classList.remove("is-dragging");
+  });
+  elements.uploadZone.addEventListener("drop", handleScreenshotDrop);
+  document.addEventListener("keydown", handleKeyboardShortcut);
+}
+
+// 8. Startup ***********************************************************
+
+// ***********************
+// Function name: initializePage()
+// Objective: Prepare the form and display the initial demo purchases.
+// Explanation: The script uses defer in index.html, so all HTML elements exist
+// before this function connects events and renders the page.
+// ***********************
+function initializePage() {
+  elements.purchaseDate.value = today();
+  setupEventListeners();
+  updateSourceOptions();
+  updateListCounts();
+  renderPurchases();
+}
+
+initializePage();

@@ -1,0 +1,70 @@
+Attached Element Context from Integrated Browser
+
+Element: h1
+
+URL: file:///C:/Users/zitin/Wheredidmoneygo/wheredidmoneygo/index.html
+
+HTML Path: div.app-shell > div.workspace > main.main-content > div.page-heading > div > h1
+
+Outer HTML:
+```html
+<h1>A little more <span>in the know.</span></h1>
+```
+
+Dimensions:
+- top: 145px
+- left: 356px
+- width: 393px
+- height: 43px
+
+CSS:
+```css
+* { box-sizing: border-box; }
+h1, h2, h3, p { overflow-wrap: anywhere; }
+h1, h2, h3 { font-family: Manrope, "Segoe UI", sans-serif; }
+h1 { margin: 0;
+  color: var(--green-deep);
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 800;
+  letter-spacing: -1.6px;
+  line-height: 1.2; }
+
+/* Pseudo-elements */
+::selection { background: #d9efa1;
+  color: var(--green-deep); }
+
+/* Inherited */
+:root { font-family: "DM Sans", "Segoe UI", sans-serif; color: var(--ink) }
+
+/* Resolved values */
+margin: 0px;
+background-attachment: scroll;
+background-clip: border-box;
+background-color: rgba(0, 0, 0, 0);
+background-image: none;
+background-origin: padding-box;
+background-position-x: 0%;
+background-position-y: 0%;
+background-repeat: repeat;
+background-size: auto;
+box-sizing: border-box;
+color: rgb(23, 60, 45);
+display: block;
+font-family: Manrope, "Segoe UI", sans-serif;
+font-size: 36px;
+font-weight: 800;
+height: 43.1875px;
+letter-spacing: -1.6px;
+line-height: 43.2px;
+margin-block-end: 0px /*UA*/;
+margin-block-start: 0px /*UA*/;
+margin-inline-end: 0px /*UA*/;
+margin-inline-start: 0px /*UA*/;
+overflow-wrap: anywhere;
+unicode-bidi: isolate /*UA*/;
+width: 392.906px;
+
+/* CSS variables */
+--green-deep: #173c2d;
+--ink: #1d3029;
+```
