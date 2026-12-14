@@ -8,9 +8,7 @@
 -->
 
 <html lang="en">
-  <!-- *********************** 1. Page setup ***********************
-       Objective: Load page metadata, fonts, the stylesheet and the deferred JavaScript file.
-  -->
+  <!-- *********************** 1. Page setup ***********************-->
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -33,9 +31,7 @@
   </head>
   <body>
     <div class="app-shell">
-      <!-- *********************** 2. Top bar ***********************
-           Objective: Show the brand, global purchase search and profile actions.
-      -->
+      <!-- *********************** 2. Top bar *********************** -->
       <header class="topbar">
         <a class="brand" href="#" aria-label="PriceTrail home">
           <span class="brand-mark" aria-hidden="true">
@@ -98,8 +94,8 @@
       </header>
 
       <div class="workspace">
-        <!-- *********************** 3. Sidebar lists ***********************
-             Objective: Choose a list to filter purchases, or create a new custom list.
+        <!-- *********************** 3. Stock lists ***********************
+             Functions: Choose a list to filter purchases, or create a new custom list.
         -->
         <aside class="sidebar" aria-label="Purchase lists">
           <div class="sidebar-section">
@@ -122,7 +118,7 @@
           </div>
 
           <!-- *********************** Custom lists ***********************
-               Objective: data-list names connect these buttons to purchase list memberships.
+               Functions: Show list of list created with number of items in
           -->
           <div class="sidebar-section custom-list-section">
             <div class="sidebar-heading">
@@ -163,15 +159,15 @@
           </div>
         </aside>
 
-        <!-- *********************** 4. Dashboard heading ***********************
-             Objective: Introduce the purchase journal and provide the Add a purchase action.
+        <!-- *********************** 4. Dashboard header ***********************
+             Functions: Add a purchase action.
         -->
         <main class="main-content">
           <div class="page-heading">
 
             <div>
               <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true">✳</span> YOUR PERSONAL PURCHASE JOURNAL</p>
-              <h1>Is that  <span> cheaper?</span></h1>
+              <h1>Is that  <span> cheaper than before?</span></h1>
               <p class="page-subtitle">Find your purchase trail and see if it's really a better deal</p>
             </div>
             <button
@@ -185,13 +181,13 @@
             </button>
           </div>
 
-          <!-- *********************** 5. Summary cards ***********************
-               Objective: Show totals for the current list and filters; JavaScript fills the values.
+          <!-- *********************** 5. Dashboard Summary cards ***********************
+               Functions: Show total spend, number of items tracked and average purchase price in the current view.
           -->
           <section class="summary-grid" aria-label="Purchase summary">
             <article class="summary-card spend-card">
               <div class="summary-topline">
-                <span class="summary-label">Total spend</span>
+                <span class="summary-label">Total Spent</span>
                 <span class="summary-icon spend-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none">
                     <path
@@ -212,34 +208,34 @@
                 </span>
               </div>
               <p class="summary-value" id="total-spend">S$0.00</p>
-              <p class="summary-caption"><span class="mini-trend" aria-hidden="true">↗</span> In your current view</p>
+              <p class="summary-caption"><span class="mini-trend" aria-hidden="true">↗</span> In SGD</p>
               <span class="card-orbit orbit-one" aria-hidden="true"></span>
             </article>
 
             <article class="summary-card">
               <div class="summary-topline">
-                <span class="summary-label">Items tracked</span>
+                <span class="summary-label">Total Items</span>
                 <span class="summary-icon items-icon" aria-hidden="true">▤</span>
               </div>
               <p class="summary-value" id="item-count">0</p>
-              <p class="summary-caption">Things worth remembering</p>
+              <p class="summary-caption">in record</p>
               <span class="item-doodles" aria-hidden="true"><i></i><i></i><i></i></span>
             </article>
 
             <article class="summary-card">
               <div class="summary-topline">
-                <span class="summary-label">Average purchase</span>
+                <span class="summary-label">Average Purchase</span>
                 <span class="summary-icon average-icon" aria-hidden="true">↗</span>
               </div>
               <p class="summary-value" id="average-spend">S$0.00</p>
-              <p class="summary-caption">A little context goes a long way</p>
+              <p class="summary-caption"> in record </p>
               <span class="average-arc" aria-hidden="true"></span>
             </article>
           </section>
 
           <div class="content-grid">
             <!-- *********************** 6. Purchases panel ***********************
-                 Objective: Display the selected list, filters and matching purchase cards.
+                 Functions: Display the selected list, filters and matching purchase cards.
             -->
             <section class="purchases-panel" aria-labelledby="purchases-title">
               <div class="panel-heading">
@@ -248,14 +244,14 @@
                     <h2 id="purchases-title">Your purchases</h2>
                     <span class="result-pill" id="result-count">0</span>
                   </div>
-                  <p class="panel-subtitle" id="active-list-label" aria-live="polite">A little history goes a long way.</p>
+                  <p class="panel-subtitle" id="active-list-label" aria-live="polite">All items recorded</p>
                 </div>
 
                 <button class="text-button" id="clear-filters" type="button">Clear filters</button>
               </div>
 
               <!-- *********************** Search and filters ***********************
-                   Objective: Filter by text, purchase date, maximum price, source type and store.
+                   Functions: Filter by text, purchase date, maximum price, source type and store.
               -->
               <div class="filters" aria-label="Filter purchases">
                 <div class="search-filterbar">
@@ -349,7 +345,7 @@
               </div>
 
               <!-- *********************** Purchase results ***********************
-                   Objective: main.js inserts copies of #purchase-template here; show an empty state if needed.
+                   Function: main.js inserts copies of #purchase-template here; show an empty state if needed.
               -->
               <div class="purchase-list" id="purchase-list" aria-live="polite"></div>
               <div class="empty-state" id="empty-state" hidden>
@@ -361,7 +357,7 @@
             </section>
 
             <!-- *********************** 7. Add a purchase dialog ***********************
-                 Objective: Collect purchase details, list memberships and an optional screenshot.
+                 Functions: Collect purchase details, list memberships and an optional screenshot.
             -->
             <dialog
               class="purchase-dialog add-panel"
@@ -402,7 +398,7 @@
               <p class="form-intro">The details you'll be glad you kept.</p>
 
               <!-- *********************** Purchase form fields ***********************
-                   Objective: Each name attribute becomes a key read by FormData in main.js.
+                   Functions: Each name attribute becomes a key read by FormData in main.js.
               -->
               <form id="purchase-form">
                 <div class="field-group">
@@ -478,7 +474,7 @@
                 </div>
 
                 <!-- *********************** Purchase list memberships ***********************
-                     Objective: Allow a purchase to belong to more than one list; new lists appear here too.
+                     Functions: Allow a purchase to belong to more than one list; new lists appear here too.
                 -->
                 <fieldset class="list-fieldset">
                   <legend>Save to your lists</legend>
@@ -507,7 +503,7 @@
                 </fieldset>
 
                 <!-- *********************** Screenshot upload ***********************
-                     Objective: The label opens the file input; JavaScript handles previews and dropped files.
+                     Functions: The label opens the file input
                 -->
                 <div class="field-group screenshot-field">
                   <span class="field-label">Got a screenshot? <span class="optional-label">optional</span></span>
@@ -541,19 +537,12 @@
               </form>
             </dialog>
           </div>
-
-          <!-- *********************** 8. Page footer ***********************
-               Objective: Display the journal tagline.
-          -->
-          <footer class="page-footer">
-            <span><span class="footer-heart" aria-hidden="true">♥</span> Your money, your story.</span>
-          </footer>
         </main>
       </div>
     </div>
 
-    <!-- *********************** 9. Create a list dialog ***********************
-         Objective: Collect a unique list name; JavaScript adds its navigation button and checkbox.
+    <!-- *********************** 8. Create a list dialog ***********************
+         Function: Collect a unique list name; JavaScript adds its navigation button and checkbox.
     -->
     <dialog
       class="purchase-dialog add-panel"
@@ -594,7 +583,7 @@
       </form>
     </dialog>
 
-    <!-- *********************** 10. Reusable purchase card ***********************
+    <!-- *********************** 9. Reusable purchase card ***********************
          Objective: Templates stay hidden until JavaScript copies and fills their HTML.
     -->
     <template id="purchase-template">
