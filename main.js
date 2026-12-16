@@ -176,6 +176,10 @@ let activeListName = ALL_PURCHASES;
 let screenshotPreviewUrl = "";
 let nextPurchaseId = purchases.length + 1;
 
+// Every rate is relative to SGD; stored purchase amounts always remain in SGD.
+let selectedCurrency = "SGD";
+let exchangeRates = { SGD: 1 };
+
 // ***********************
 // Function name: formatLocalDate(date)
 // Objective: Format a local date for HTML date inputs.
@@ -210,6 +214,82 @@ function daysAgo(numberOfDays) {
 // 4. Filtering and rendering ********************************************
 
 // ***********************
+// Function name: displayPrice(target, amountSGD)
+// Objective: Show a price in the selected display currency.
+// Explanation: Convert the stored SGD amount and add a smaller SGD equivalent below foreign prices.
+// ***********************
+function displayPrice(target, amountSGD) {
+  const primary = document.createElement("span");
+  primary.textContent = new Intl.NumberFormat("en-SG", {
+    style: "currency", currency: selectedCurrency,
+  }).format(amountSGD * exchangeRates[selectedCurrency]);
+  target.replaceChildren(primary);
+  if (selectedCurrency !== "SGD") {
+    const equivalent = document.createElement("small");
+    equivalent.className = "price-equivalent";
+    equivalent.textContent = `(${currencyFormatter.format(amountSGD)} SGD)`;
+    target.append(equivalent);
+  }
+}
+
+// ***********************
+// Function name: loadExchangeRate(requested)
+// Objective: Load and cache the exchange rate for a requested currency.
+// Explanation: Fetch SGD-based reference rates only when the requested rate is missing,
+// and reject unavailable responses so callers can show an error.
+// ***********************
+async function loadExchangeRate(requested) {
+  if (!exchangeRates[requested]) {
+    const response = await fetch("https://api.frankfurter.app/latest?from=SGD", {
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw new Error("Rates unavailable");
+    const data = await response.json();
+    for (const option of document.querySelector("#currency-select").options) {
+      const rate = data.rates?.[option.value];
+      if (Number.isFinite(rate) && rate > 0) exchangeRates[option.value] = rate;
+    }
+    if (!exchangeRates[requested]) throw new Error("Currency unavailable");
+    document.querySelector("#currency-select").title = `Reference exchange rates as of ${data.date}`;
+  }
+}
+
+// ***********************
+// Function name: changeCurrency()
+// Objective: Switch the displayed currency and refresh prices and totals.
+// Explanation: Load the rate, convert the active price filter and redraw purchases;
+// keep the previous currency selected if loading fails.
+// ***********************
+async function changeCurrency() {
+  const chooser = document.querySelector("#currency-select");
+  const status = document.querySelector("#currency-status");
+  const requested = chooser.value;
+  chooser.disabled = true;
+  status.textContent = "Loading rates…";
+  try {
+    await loadExchangeRate(requested);
+    const factor = exchangeRates[requested] / exchangeRates[selectedCurrency];
+    for (const input of [elements.maxPriceFilter]) {
+      if (input.value !== "") input.value = (Number(input.value) * factor).toFixed(2);
+    }
+    selectedCurrency = requested;
+    document.querySelector("#summary-currency").textContent = `In ${selectedCurrency}`;
+    for (const prefix of document.querySelectorAll(".popup-price-input > span")) {
+      prefix.textContent = selectedCurrency;
+    }
+    elements.maxPriceFilter.setAttribute("aria-label", `Maximum price in ${selectedCurrency}`);
+    status.textContent = "";
+    renderPurchases();
+  } catch {
+    chooser.value = selectedCurrency;
+    status.textContent = "Rates unavailable. Please try again.";
+  } finally {
+    chooser.disabled = false;
+  }
+}
+
+
+// ***********************
 // Function name: getVisiblePurchases()
 // Objective: Find purchases that match the selected list and filters.
 // Explanation: filter() keeps matching purchases; sort() puts newer dates first.
@@ -242,7 +322,7 @@ function getVisiblePurchases() {
     const matchesDate =
       earliestDate === "" || purchase.purchase_date >= earliestDate;
     const matchesPrice =
-      maximumPrice === "" || purchase.price_sgd <= Number(maximumPrice);
+      maximumPrice === "" || purchase.price_sgd <= Number(maximumPrice) / exchangeRates[selectedCurrency];
 
     return (
       matchesList &&
@@ -343,9 +423,7 @@ function makePurchaseCard(purchase) {
   }
 
   card.querySelector(".purchase-name").textContent = purchase.item_name;
-  card.querySelector(".purchase-price").textContent = currencyFormatter.format(
-    purchase.price_sgd,
-  );
+  displayPrice(card.querySelector(".purchase-price"), purchase.price_sgd);
   card.querySelector(".purchase-details").textContent =
     purchase.specifications || "No extra details added";
   card.querySelector(".purchase-source").textContent = purchase.source_name;
@@ -378,9 +456,9 @@ function updateSummary(visiblePurchases) {
     averageSpend = totalSpend / visiblePurchases.length;
   }
 
-  elements.totalSpend.textContent = currencyFormatter.format(totalSpend);
+  displayPrice(elements.totalSpend, totalSpend);
   elements.itemCount.textContent = String(visiblePurchases.length);
-  elements.averageSpend.textContent = currencyFormatter.format(averageSpend);
+  displayPrice(elements.averageSpend, averageSpend);
 }
 
 // ***********************
@@ -567,6 +645,27 @@ function handleCreateList(event) {
 // 6. Purchase form and screenshots **************************************
 
 // ***********************
+// Function name: resetPurchaseCurrency()
+// Objective: Default the purchase form currency to the top-bar selection.
+// Explanation: Copy the display currency into the form selector and refresh its price label.
+// ***********************
+function resetPurchaseCurrency() {
+  document.querySelector("#purchase-currency").value = selectedCurrency;
+  updatePurchaseCurrencyLabel();
+}
+
+// ***********************
+// Function name: updatePurchaseCurrencyLabel()
+// Objective: Keep the purchase price accessibility label in sync with its currency.
+// Explanation: Read the form currency independently of the top-bar display currency.
+// ***********************
+function updatePurchaseCurrencyLabel() {
+  const currency = document.querySelector("#purchase-currency").value;
+  document.querySelector("#price-sgd").setAttribute("aria-label", `Price in ${currency}`);
+}
+
+
+// ***********************
 // Function name: setFormMessage(message, kind)
 // Objective: Show purchase form feedback, or clear it with an empty message.
 // Explanation: The is-success / is-error CSS classes choose the message colour.
@@ -584,6 +683,7 @@ function setFormMessage(message, kind = "success") {
 function openPurchaseDialog() {
   if (!elements.purchaseDialog.open) {
     selectPurchaseList();
+    resetPurchaseCurrency();
     elements.purchaseDialog.showModal();
   }
   elements.itemName.focus({ preventScroll: true });
@@ -652,12 +752,24 @@ function handleScreenshotChange() {
 // Explanation: FormData reads inputs by their HTML name attributes. Save the
 // values, reset the form and update the page. The demo has no database.
 // ***********************
-function handlePurchaseSubmit(event) {
+async function handlePurchaseSubmit(event) {
   event.preventDefault();
   const formData = new FormData(elements.purchaseForm);
-  const price = Number(formData.get("price_sgd"));
+  const currency = String(formData.get("currency"));
+  const submitButton = elements.purchaseForm.querySelector('[type="submit"]');
+  if (submitButton.disabled) return;
+  submitButton.disabled = true;
+  try {
+    await loadExchangeRate(currency);
+  } catch {
+    setFormMessage("Could not load exchange rates. Please try saving again.", "error");
+    return;
+  } finally {
+    submitButton.disabled = false;
+  }
+  const price = Number(formData.get("price_sgd")) / exchangeRates[currency];
   if (!Number.isFinite(price) || price <= 0) {
-    setFormMessage("Enter a price greater than S$0.00.", "error");
+    setFormMessage(`Enter a price greater than zero in ${currency}.`, "error");
     return;
   }
 
@@ -680,6 +792,7 @@ function handlePurchaseSubmit(event) {
   // The saved purchase now owns this URL, so do not revoke it when resetting.
   screenshotPreviewUrl = "";
   elements.purchaseForm.reset();
+  resetPurchaseCurrency();
   selectPurchaseList();
   elements.purchaseDate.value = today();
   resetScreenshotFields();
@@ -863,7 +976,12 @@ function setupEventListeners() {
 // before this function connects events and renders the page.
 // ***********************
 function initializePage() {
+  const purchaseCurrency = document.querySelector("#purchase-currency");
+  purchaseCurrency.replaceChildren(...Array.from(document.querySelector("#currency-select").options, option => option.cloneNode(true)));
+  purchaseCurrency.addEventListener("change", updatePurchaseCurrencyLabel);
+  resetPurchaseCurrency();
   elements.purchaseDate.value = today();
+  document.querySelector("#currency-select").addEventListener("change", changeCurrency);
   setupEventListeners();
   updateSourceOptions();
   updateListCounts();

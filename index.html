@@ -77,18 +77,22 @@
 
         <div class="topbar-actions">
 
-          <button class="icon-button notification-button" type="button" aria-label="Notifications">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"
-                stroke="currentColor"
-                stroke-width="1.7"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-            <span class="notification-dot" aria-hidden="true"></span>
-          </button>
+          <label class="currency-chooser">
+            <span class="sr-only">Display currency</span>
+            <select id="currency-select" aria-describedby="currency-status">
+              <option value="SGD">SGD S$</option>
+              <option value="USD">USD US$</option>
+              <option value="EUR">EUR €</option>
+              <option value="GBP">GBP £</option>
+              <option value="MYR">MYR RM</option>
+              <option value="AUD">AUD A$</option>
+              <option value="CNY">CNY ¥</option>
+              <option value="JPY">JPY ¥</option>
+              <option value="HKD">HKD HK$</option>
+              <option value="INR">INR ₹</option>
+            </select>
+          </label>
+          <span id="currency-status" class="currency-status" role="status"></span>
           <button class="profile-button" type="button" aria-label="Your profile">Z</button>
         </div>
       </header>
@@ -208,7 +212,7 @@
                 </span>
               </div>
               <p class="summary-value" id="total-spend">S$0.00</p>
-              <p class="summary-caption"><span class="mini-trend" aria-hidden="true">↗</span> In SGD</p>
+              <p class="summary-caption"><span class="mini-trend" aria-hidden="true">↗</span> <span id="summary-currency">In SGD</span></p>
               <span class="card-orbit orbit-one" aria-hidden="true"></span>
             </article>
 
@@ -417,7 +421,7 @@
                   <div class="field-group">
                     <label for="price-sgd">Price <span class="required-mark">*</span></label>
                     <div class="input-prefix">
-                      <span>S$</span>
+                      <select id="purchase-currency" name="currency" aria-label="Purchase currency"></select>
                       <input
                         id="price-sgd"
                         name="price_sgd"
