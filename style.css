@@ -53,7 +53,11 @@ body {
   min-height: 100vh;
   margin: 0;
   background:
-    radial-gradient(ellipse at 87% 6%, rgb(230 240 214 / 46%), transparent 27rem),
+    radial-gradient(
+      ellipse at 87% 6%,
+      rgb(230 240 214 / 46%),
+      transparent 27rem
+    ),
     var(--canvas);
 }
 
@@ -217,7 +221,7 @@ textarea:focus-visible {
   font-size: 10px;
 }
 
-/* Topbar actions: notification icon, unread dot and profile avatar button. */
+/* Topbar actions: currency selection, feedback and profile avatar. */
 .topbar-actions {
   display: flex;
   align-items: center;
@@ -246,17 +250,6 @@ textarea:focus-visible {
   height: 20px;
 }
 
-.notification-dot {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 7px;
-  height: 7px;
-  border: 1px solid #fbfcf9;
-  border-radius: 50%;
-  background: var(--orange);
-}
-
 .profile-button {
   display: grid;
   width: 38px;
@@ -269,6 +262,43 @@ textarea:focus-visible {
   color: #785538;
   font-family: Manrope, sans-serif;
   font-weight: 800;
+}
+
+/* Currency selector and rate-loading feedback in the top bar. */
+.currency-chooser select {
+  min-height: 36px;
+  max-width: 108px;
+  padding: 0 8px;
+  border: 1px solid #dce5d8;
+  border-radius: 9px;
+  background: #f5f8f1;
+  color: var(--green-deep);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.currency-chooser select:focus-visible {
+  outline: 2px solid #719473;
+  outline-offset: 2px;
+}
+.currency-chooser select:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.topbar-actions {
+  position: relative;
+}
+.currency-status:not(:empty) {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: 220px;
+  padding: 8px;
+  border: 1px solid #dce5d8;
+  border-radius: 6px;
+  background: #fff;
+  color: #607066;
+  font-size: 11px;
 }
 
 /* *********************** 3. Workspace and sidebar ***********************
@@ -330,7 +360,10 @@ textarea:focus-visible {
   font-size: 12px;
   font-weight: 500;
   text-align: left;
-  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
 }
 
 .nav-item:hover {
@@ -433,7 +466,7 @@ textarea:focus-visible {
 /* Page heading: journal eyebrow, main title, subtitle and Add a purchase action. */
 .page-heading {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 24px;
   margin-bottom: 26px;
@@ -502,7 +535,10 @@ h1 span {
   border-radius: 10px;
   font-size: 12px;
   font-weight: 700;
-  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease;
 }
 
 .button:hover {
@@ -533,13 +569,13 @@ h1 span {
 }
 
 /* *********************** 5. Summary cards ***********************
-   Objective: Style spending totals, item counts, averages and their decorations.
+   Objective: Style spending totals, item counts, budget progress and decorations.
 ************************************************************************** */
 
-/* Purchase summary: Total spend, Items tracked and Average purchase cards. */
+/* Purchase summary: Total spend, Items tracked and Budget cards. */
 .summary-grid {
   display: grid;
-  grid-template-columns: 1.15fr 1fr 1fr;
+  grid-template-columns: 1.15fr 1fr 1.15fr;
   gap: 13px;
   margin-bottom: 20px;
 }
@@ -607,12 +643,6 @@ h1 span {
   color: #77a66e;
 }
 
-.average-icon {
-  background: #fbf0e5;
-  color: #dc9863;
-  font-size: 18px;
-}
-
 .summary-value {
   position: relative;
   z-index: 1;
@@ -644,7 +674,7 @@ h1 span {
   font-size: 12px;
 }
 
-/* Summary decorations: Total spend rings, Items tracked bars and Average purchase arc. */
+/* Summary decorations: Total spend rings and Items tracked bars. */
 .card-orbit {
   position: absolute;
   right: -21px;
@@ -699,16 +729,59 @@ h1 span {
   transform: rotate(38deg);
 }
 
-.average-arc {
-  position: absolute;
-  right: 9px;
-  bottom: 8px;
-  width: 42px;
-  height: 23px;
-  border: 2px solid #f3e4d5;
-  border-bottom: 0;
-  border-radius: 50% 50% 0 0;
-  transform: rotate(-30deg);
+/* Budget card and modal reuse the summary and native dialog styles. */
+.budget-edit-button {
+  position: relative;
+  z-index: 2;
+  padding: 5px 7px;
+  border: 1px solid #dce5d8;
+  border-radius: 6px;
+  background: #f1f6ed;
+  color: var(--green-deep);
+  font: inherit;
+  font-size: 9px;
+  cursor: pointer;
+}
+.budget-edit-button:hover {
+  background: #e8f2e3;
+}
+.budget-card .summary-value {
+  font-size: clamp(18px, 2.2vw, 28px);
+}
+.budget-card progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin: 12px 0 8px;
+  accent-color: #719473;
+}
+.budget-amounts {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #738178;
+  font-size: 9px;
+}
+.budget-amounts > span > span {
+  display: block;
+  margin-top: 3px;
+  color: var(--green-deep);
+}
+.budget-card.is-over-budget #budget-remaining,
+.budget-card.is-over-budget #budget-status {
+  color: #b65c4c;
+}
+.budget-card.is-over-budget progress {
+  accent-color: #b65c4c;
+}
+.budget-fields {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.budget-fields:disabled {
+  opacity: 0.65;
 }
 
 /* *********************** 6. Purchases panel and filters ***********************
@@ -783,28 +856,17 @@ h1 span {
   font-size: 10px;
 }
 
-/* Clear filters button; hover styling is shared with the empty state Add a purchase link. */
-.text-button {
-  padding: 6px 0 6px 8px;
-  border: 0;
-  background: transparent;
-  color: #819087;
-  font-size: 10px;
-  font-weight: 600;
-}
+/* Empty-state Add a purchase link hover styling. */
 
-.text-button:hover,
 .text-link:hover {
   color: var(--green-deep);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-/* Purchase filters: item search, More filters popup and source/store dropdowns. */
+/* Purchase filters: full-width search with all other controls in the popup. */
 .filters {
-  display: grid;
-  grid-template-columns: minmax(130px, 1fr) auto auto;
-  gap: 7px;
+  display: block;
   margin-bottom: 14px;
 }
 
@@ -847,31 +909,6 @@ h1 span {
 
 .filter-search input::placeholder {
   color: #a4afa8;
-}
-
-/* Purchase filter dropdowns: All sources (#source-type-filter) and Any store (#source-name-filter). */
-.select-filter {
-  display: flex;
-  align-items: center;
-  min-width: 94px;
-  min-height: 35px;
-  padding: 0 9px;
-  border: 1px solid #edf0eb;
-  border-radius: 8px;
-  background: #fbfcfa;
-  color: #718078;
-}
-
-.select-filter select {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: #718078;
-  font-size: 9px;
-  padding: 0;
-  cursor: pointer;
 }
 
 /* More filters disclosure: Filters trigger button, open/hover states and active filter count. */
@@ -1019,6 +1056,31 @@ h1 span {
   outline: none;
 }
 
+/* Source and store controls live inside the Filters popup at every screen size. */
+.popup-select {
+  display: grid;
+  gap: 6px;
+  color: #63736a;
+  font-size: 9px;
+  font-weight: 600;
+}
+.popup-select select {
+  width: 100%;
+  min-width: 0;
+  min-height: 35px;
+  padding: 0 9px;
+  border: 1px solid #e8ede7;
+  border-radius: 7px;
+  background: #fbfcfa;
+  color: #607066;
+  font: inherit;
+  cursor: pointer;
+}
+.extra-filter-controls {
+  max-height: min(460px, 65dvh);
+  overflow-y: auto;
+}
+
 /* *********************** 7. Purchase cards and empty results ***********************
    Objective: Style cards copied from #purchase-template and the empty results message.
 ************************************************************************** */
@@ -1039,7 +1101,10 @@ h1 span {
   border: 1px solid #f0f2ee;
   border-radius: 11px;
   background: #fff;
-  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    transform 150ms ease;
 }
 
 .purchase-card:hover {
@@ -1067,16 +1132,37 @@ h1 span {
   object-fit: cover;
 }
 
+.price-equivalent {
+  display: block;
+  margin-top: 3px;
+  color: #8b9790;
+  font-family: "DM Sans", sans-serif;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+
 /* Purchase card details: item name, price and specifications populated by main.js. */
 .purchase-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
   min-width: 0;
 }
 
-.purchase-title-row {
+.purchase-copy {
+  min-width: 0;
+}
+
+.purchase-pricing {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  max-width: 140px;
+  min-width: 0;
 }
 
 .purchase-name {
@@ -1091,6 +1177,7 @@ h1 span {
 }
 
 .purchase-price {
+  text-align: right;
   flex: 0 0 auto;
   color: var(--green-deep);
   font-family: Manrope, sans-serif;
@@ -1131,6 +1218,7 @@ h1 span {
 }
 
 .purchase-list-tag {
+  display: block;
   max-width: 100px;
   margin-left: auto;
   padding: 3px 6px;
@@ -1138,6 +1226,7 @@ h1 span {
   border-radius: 5px;
   background: #f1f5ec;
   color: #74866e;
+  font-size: 8px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1326,7 +1415,10 @@ h1 span {
   background: #fcfdfb;
   color: #394d42;
   font-size: 10px;
-  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background 140ms ease;
 }
 
 .field-group textarea {
@@ -1416,7 +1508,10 @@ h1 span {
   color: #718077;
   font-size: 8px;
   cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
 
 .check-option:has(input:checked) {
@@ -1476,7 +1571,9 @@ h1 span {
   border-radius: 9px;
   background: #fafcf8;
   cursor: pointer;
-  transition: border-color 150ms ease, background 150ms ease;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease;
 }
 
 .upload-zone:hover {
@@ -1637,6 +1734,73 @@ h1 span {
   text-align: center;
 }
 
+.input-prefix #purchase-currency {
+  flex: 0 0 88px;
+  width: 88px;
+  min-height: 30px;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  font-size: 10px;
+}
+
+/* Purchase pictures: keyboard-accessible emoji choices alongside photo uploads. */
+.emoji-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.emoji-fieldset legend {
+  margin-bottom: 8px;
+  color: #738178;
+  font-size: 10px;
+}
+.emoji-options {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+.emoji-option {
+  position: relative;
+  cursor: pointer;
+}
+.emoji-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+}
+.emoji-option > span {
+  display: grid;
+  min-height: 36px;
+  place-items: center;
+  border: 1px solid #e8ede7;
+  border-radius: 8px;
+  background: #fcfdfb;
+  font-size: 20px;
+}
+.emoji-option:hover > span {
+  background: #f0f5ed;
+}
+.emoji-option input:checked + span {
+  border-color: #719473;
+  background: #e8f2e3;
+  box-shadow: 0 0 0 1px #719473;
+}
+.emoji-option input:focus-visible + span {
+  outline: 2px solid #477653;
+  outline-offset: 3px;
+}
+.picture-divider {
+  margin: 5px 0;
+  color: #8b9790;
+  font-size: 9px;
+  text-align: center;
+}
+
 /* *********************** 9. Page footer ***********************
    Objective: Style the journal tagline at the bottom of the dashboard.
 ************************************************************************** */
@@ -1723,11 +1887,135 @@ h1 span {
   color: #53655b;
 }
 
+/* List-specific discount setup and item prices. */
+.discount-enable {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 14px;
+  color: #53655b;
+  font-size: 11px;
+  cursor: pointer;
+}
+.discount-enable input {
+  accent-color: #477653;
+}
+.discount-settings {
+  min-width: 0;
+  margin: 0 0 14px;
+  padding: 12px;
+  border: 1px solid #dce5d8;
+  border-radius: 9px;
+}
+.discount-settings[hidden],
+#list-discount-value-fields[hidden],
+.list-discount-summary[hidden] {
+  display: none;
+}
+.discount-hint {
+  margin: 0 0 10px;
+  color: #839087;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.original-price {
+  display: block;
+  margin-top: 4px;
+  color: #8b9790;
+  font-size: 9px;
+  font-weight: 400;
+}
+.discount-badge {
+  display: block;
+  margin-top: 4px;
+  color: #477653;
+  font-family: "DM Sans", sans-serif;
+  font-size: 9px;
+  font-weight: 500;
+}
+.item-discount-button {
+  margin-top: 8px;
+  padding: 4px 7px;
+  border: 1px solid #dce5d8;
+  border-radius: 6px;
+  background: #f1f6ed;
+  color: #477653;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.item-discount-button:hover {
+  background: #e8f2e3;
+}
+.list-discount-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f1f6ed;
+  color: #477653;
+  font-size: 11px;
+}
+.list-discount-savings {
+  text-align: right;
+}
+
+/* Each custom list has independent navigation and settings controls. */
+#custom-list-navigation,
+#list-navigation {
+  gap: 6px;
+}
+#list-navigation > .nav-item {
+  border-bottom: 1px solid #dce5d8;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.custom-list-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding-bottom: 2px;
+  border-bottom: 1px solid #dce5d8;
+}
+.custom-list-row .nav-item {
+  flex: 1;
+  min-width: 0;
+}
+.list-settings-button {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 30px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #829087;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.list-settings-button:hover {
+  border-color: #dce5d8;
+  background: #f1f6ed;
+  color: #477653;
+}
+.list-settings-button:focus-visible {
+  outline: 2px solid #477653;
+  outline-offset: 2px;
+}
+
 /* *********************** 11. Responsive layouts and reduced motion ***********************
    Objective: Override base styles for smaller screens and reduced motion preferences.
 ************************************************************************** */
 
-/* Responsive <= 1120px: tighten header/workspace spacing and hide the store filter. */
+/* Responsive <= 1120px: tighten header and workspace spacing. */
 @media (max-width: 1120px) {
   .topbar {
     grid-template-columns: 190px minmax(220px, 1fr) 120px;
@@ -1747,10 +2035,6 @@ h1 span {
 
   .filters {
     grid-template-columns: minmax(130px, 1fr) auto;
-  }
-
-  .source-name-filter {
-    display: none;
   }
 }
 
@@ -1834,10 +2118,9 @@ h1 span {
   .main-content {
     padding: 30px 0 22px;
   }
-
 }
 
-/* Responsive <= 760px: hide global search, compact dashboard cards and restore the store filter. */
+/* Responsive <= 760px: hide global search and compact dashboard cards. */
 @media (max-width: 760px) {
   .topbar {
     grid-template-columns: 1fr auto;
@@ -1864,7 +2147,7 @@ h1 span {
   }
 
   .page-heading {
-    align-items: flex-start;
+    align-items: center;
     margin-bottom: 20px;
   }
 
@@ -1929,14 +2212,6 @@ h1 span {
 
   .filters {
     grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .source-name-filter {
-    display: flex;
-  }
-
-  .select-filter {
-    min-width: 92px;
   }
 
   .main-content {
@@ -2026,14 +2301,6 @@ h1 span {
     grid-column: 1 / -1;
   }
 
-  .select-filter {
-    min-width: 0;
-  }
-
-  .source-name-filter {
-    grid-column: 1 / -1;
-  }
-
   .extra-filter-controls {
     width: min(292px, calc(100vw - 56px));
   }
@@ -2077,6 +2344,18 @@ h1 span {
   }
 }
 
+@media (min-width: 761px) and (max-width: 1120px) {
+  .topbar {
+    grid-template-columns: 170px minmax(180px, 1fr) auto;
+  }
+}
+
+@media (max-width: 930px) {
+  .custom-list-row {
+    flex: 0 0 auto;
+  }
+}
+
 /* Accessibility: reduce scrolling, transitions and animations across all components when requested. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -2087,57 +2366,4 @@ h1 span {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
-}
-
-/* Currency selector and secondary SGD amounts share the subtitle typography. */
-.currency-chooser select {
-  min-height: 36px;
-  max-width: 108px;
-  padding: 0 8px;
-  border: 1px solid #dce5d8;
-  border-radius: 9px;
-  background: #f5f8f1;
-  color: var(--green-deep);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-}
-.currency-chooser select:focus-visible { outline: 2px solid #719473; outline-offset: 2px; }
-.currency-chooser select:disabled { cursor: wait; opacity: .6; }
-.topbar-actions { position: relative; }
-.currency-status:not(:empty) {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  width: 220px;
-  padding: 8px;
-  border: 1px solid #dce5d8;
-  border-radius: 6px;
-  background: #fff;
-  color: #607066;
-  font-size: 11px;
-}
-.price-equivalent {
-  display: block;
-  margin-top: 3px;
-  color: #8b9790;
-  font-family: "DM Sans", sans-serif;
-  font-size: 9px;
-  font-weight: 400;
-  line-height: 1.4;
-  letter-spacing: normal;
-}
-.purchase-price { text-align: right; }
-@media (min-width: 761px) and (max-width: 1120px) {
-  .topbar { grid-template-columns: 170px minmax(180px, 1fr) auto; }
-}
-
-.input-prefix #purchase-currency {
-  flex: 0 0 88px;
-  width: 88px;
-  min-height: 30px;
-  padding: 0 3px;
-  border: 0;
-  background: transparent;
-  font-size: 10px;
 }

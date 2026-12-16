@@ -57,7 +57,13 @@
 
         <label class="top-search">
           <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <circle cx="8.8" cy="8.8" r="5.8" stroke="currentColor" stroke-width="1.7" />
+            <circle
+              cx="8.8"
+              cy="8.8"
+              r="5.8"
+              stroke="currentColor"
+              stroke-width="1.7"
+            />
             <path
               d="m13.2 13.2 4 4"
               stroke="currentColor"
@@ -76,7 +82,6 @@
         </label>
 
         <div class="topbar-actions">
-
           <label class="currency-chooser">
             <span class="sr-only">Display currency</span>
             <select id="currency-select" aria-describedby="currency-status">
@@ -92,8 +97,18 @@
               <option value="INR">INR ₹</option>
             </select>
           </label>
-          <span id="currency-status" class="currency-status" role="status"></span>
-          <button class="profile-button" type="button" aria-label="Your profile">Z</button>
+          <span
+            id="currency-status"
+            class="currency-status"
+            role="status"
+          ></span>
+          <button
+            class="profile-button"
+            type="button"
+            aria-label="Your profile"
+          >
+            Z
+          </button>
         </div>
       </header>
 
@@ -104,21 +119,34 @@
         <aside class="sidebar" aria-label="Purchase lists">
           <div class="sidebar-section">
             <p class="sidebar-label">Workspace</p>
-            <nav class="list-navigation" id="list-navigation" aria-label="Filter by list">
-              <button class="nav-item is-active" type="button" data-list="all" aria-pressed="true">
+            <nav
+              class="list-navigation"
+              id="list-navigation"
+              aria-label="Filter by list"
+            >
+              <button
+                class="nav-item is-active"
+                type="button"
+                data-list="all"
+                aria-pressed="true"
+              >
                 <span class="nav-icon all-icon" aria-hidden="true">✳</span>
                 <span>All purchases</span>
                 <span class="nav-count" id="all-count">0</span>
               </button>
 
-              <button class="nav-item" type="button" data-list="Shopping List" aria-pressed="false">
+              <button
+                class="nav-item"
+                type="button"
+                data-list="Shopping List"
+                aria-pressed="false"
+              >
                 <span class="nav-icon shopping-icon" aria-hidden="true">◷</span>
 
                 <span>Shopping List</span>
                 <span class="nav-count" id="shopping-count">0</span>
               </button>
             </nav>
-
           </div>
 
           <!-- *********************** Custom lists ***********************
@@ -129,18 +157,37 @@
               <p class="sidebar-label">Your lists</p>
               <span class="list-spark" aria-hidden="true">✦</span>
             </div>
-            <nav class="list-navigation" id="custom-list-navigation" aria-label="Your custom lists">
-              <button class="nav-item" type="button" data-list="Home & Tech" aria-pressed="false">
+            <nav
+              class="list-navigation"
+              id="custom-list-navigation"
+              aria-label="Your custom lists"
+            >
+              <button
+                class="nav-item"
+                type="button"
+                data-list="Home & Tech"
+                aria-pressed="false"
+              >
                 <span class="nav-icon home-icon" aria-hidden="true">⌂</span>
                 <span>Home &amp; Tech</span>
                 <span class="nav-count" data-count-list="Home & Tech">0</span>
               </button>
-              <button class="nav-item" type="button" data-list="Groceries" aria-pressed="false">
+              <button
+                class="nav-item"
+                type="button"
+                data-list="Groceries"
+                aria-pressed="false"
+              >
                 <span class="nav-icon grocery-icon" aria-hidden="true">✳</span>
                 <span>Groceries</span>
                 <span class="nav-count" data-count-list="Groceries">0</span>
               </button>
-              <button class="nav-item" type="button" data-list="Gift Ideas" aria-pressed="false">
+              <button
+                class="nav-item"
+                type="button"
+                data-list="Gift Ideas"
+                aria-pressed="false"
+              >
                 <span class="nav-icon gift-icon" aria-hidden="true">♡</span>
                 <span>Gift Ideas</span>
                 <span class="nav-count" data-count-list="Gift Ideas">0</span>
@@ -168,11 +215,11 @@
         -->
         <main class="main-content">
           <div class="page-heading">
-
             <div>
-              <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true">✳</span> YOUR PERSONAL PURCHASE JOURNAL</p>
-              <h1>Is that  <span> cheaper than before?</span></h1>
-              <p class="page-subtitle">Find your purchase trail and see if it's really a better deal</p>
+              <h1>Where did <span> your money go?</span></h1>
+              <p class="page-subtitle">
+                and what was the price you paid? (pun intended)
+              </p>
             </div>
             <button
               class="button button-primary heading-cta"
@@ -186,7 +233,7 @@
           </div>
 
           <!-- *********************** 5. Dashboard Summary cards ***********************
-               Functions: Show total spend, number of items tracked and average purchase price in the current view.
+               Functions: Show spending, item count and the date-range budget.
           -->
           <section class="summary-grid" aria-label="Purchase summary">
             <article class="summary-card spend-card">
@@ -212,28 +259,60 @@
                 </span>
               </div>
               <p class="summary-value" id="total-spend">S$0.00</p>
-              <p class="summary-caption"><span class="mini-trend" aria-hidden="true">↗</span> <span id="summary-currency">In SGD</span></p>
+              <p class="summary-caption">
+                <span class="mini-trend" aria-hidden="true">↗</span>
+                <span id="summary-currency">In SGD</span>
+              </p>
               <span class="card-orbit orbit-one" aria-hidden="true"></span>
             </article>
 
             <article class="summary-card">
               <div class="summary-topline">
                 <span class="summary-label">Total Items</span>
-                <span class="summary-icon items-icon" aria-hidden="true">▤</span>
+                <span class="summary-icon items-icon" aria-hidden="true"
+                  >▤</span
+                >
               </div>
               <p class="summary-value" id="item-count">0</p>
               <p class="summary-caption">in record</p>
-              <span class="item-doodles" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="item-doodles" aria-hidden="true"
+                ><i></i><i></i><i></i
+              ></span>
             </article>
 
-            <article class="summary-card">
+            <article
+              class="summary-card budget-card"
+              aria-labelledby="budget-title"
+            >
               <div class="summary-topline">
-                <span class="summary-label">Average Purchase</span>
-                <span class="summary-icon average-icon" aria-hidden="true">↗</span>
+                <span class="summary-label" id="budget-title">Budget</span>
+                <button
+                  class="budget-edit-button"
+                  id="open-budget-dialog"
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-controls="budget-dialog"
+                >
+                  Set budget
+                </button>
               </div>
-              <p class="summary-value" id="average-spend">S$0.00</p>
-              <p class="summary-caption"> in record </p>
-              <span class="average-arc" aria-hidden="true"></span>
+              <p class="summary-value" id="budget-remaining">Not set</p>
+              <p class="summary-caption" id="budget-status">
+                Plan your spending for a date range
+              </p>
+              <div id="budget-details" hidden>
+                <progress
+                  id="budget-progress"
+                  max="100"
+                  value="0"
+                  aria-label="Budget used"
+                ></progress>
+                <div class="budget-amounts">
+                  <span>Spent <span id="budget-spent"></span></span
+                  ><span>Budget <span id="budget-total"></span></span>
+                </div>
+                <p class="summary-caption" id="budget-dates"></p>
+              </div>
             </article>
           </section>
 
@@ -248,11 +327,22 @@
                     <h2 id="purchases-title">Your purchases</h2>
                     <span class="result-pill" id="result-count">0</span>
                   </div>
-                  <p class="panel-subtitle" id="active-list-label" aria-live="polite">All items recorded</p>
+                  <p
+                    class="panel-subtitle"
+                    id="active-list-label"
+                    aria-live="polite"
+                  >
+                    All items recorded
+                  </p>
                 </div>
-
-                <button class="text-button" id="clear-filters" type="button">Clear filters</button>
               </div>
+
+              <div
+                class="list-discount-summary"
+                id="list-discount-summary"
+                hidden
+                aria-live="polite"
+              ></div>
 
               <!-- *********************** Search and filters ***********************
                    Functions: Filter by text, purchase date, maximum price, source type and store.
@@ -261,7 +351,13 @@
                 <div class="search-filterbar">
                   <label class="filter-search">
                     <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                      <circle cx="8.8" cy="8.8" r="5.8" stroke="currentColor" stroke-width="1.7" />
+                      <circle
+                        cx="8.8"
+                        cy="8.8"
+                        r="5.8"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                      />
                       <path
                         d="m13.2 13.2 4 4"
                         stroke="currentColor"
@@ -269,7 +365,9 @@
                         stroke-linecap="round"
                       />
                     </svg>
-                    <span class="sr-only">Search items, details, or stores</span>
+                    <span class="sr-only"
+                      >Search items, details, or stores</span
+                    >
                     <input
                       id="purchase-search"
                       type="search"
@@ -278,7 +376,11 @@
                     />
                   </label>
                   <details class="more-filters">
-                    <summary class="filter-button" aria-label="More filters" aria-expanded="false">
+                    <summary
+                      class="filter-button"
+                      aria-label="More filters"
+                      aria-expanded="false"
+                    >
                       <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                         <path
                           d="M3 5h14M5.5 10h9M8 15h4"
@@ -304,16 +406,44 @@
                         />
                       </svg>
                       <span>Filters</span>
-                      <span class="filter-count" id="advanced-filter-count" hidden></span>
+                      <span
+                        class="filter-count"
+                        id="advanced-filter-count"
+                        hidden
+                      ></span>
                     </summary>
                     <div class="extra-filter-controls">
                       <div class="popup-heading">
                         <strong>More filters</strong>
-                        <button class="popup-reset" id="clear-advanced-filters" type="button">Reset</button>
+                        <button
+                          class="popup-reset"
+                          id="clear-advanced-filters"
+                          type="button"
+                        >
+                          Reset
+                        </button>
                       </div>
+                      <label class="popup-select">
+                        <span>Source</span>
+                        <select id="source-type-filter">
+                          <option value="">All sources</option>
+                          <option value="online_platform">Online</option>
+                          <option value="physical_store">In store</option>
+                        </select>
+                      </label>
+                      <label class="popup-select">
+                        <span>Store</span>
+                        <select id="source-name-filter">
+                          <option value="">Any store</option>
+                        </select>
+                      </label>
                       <label class="date-filter">
                         <span>Purchased from</span>
-                        <input id="date-filter" type="date" aria-label="Purchased on or after" />
+                        <input
+                          id="date-filter"
+                          type="date"
+                          aria-label="Purchased on or after"
+                        />
                       </label>
                       <label class="price-filter">
                         <span>Price up to</span>
@@ -332,220 +462,430 @@
                     </div>
                   </details>
                 </div>
-                <label class="select-filter">
-                  <span class="sr-only">Filter by purchase source type</span>
-                  <select id="source-type-filter">
-                    <option value="">All sources</option>
-                    <option value="online_platform">Online</option>
-                    <option value="physical_store">In store</option>
-                  </select>
-                </label>
-                <label class="select-filter source-name-filter">
-                  <span class="sr-only">Filter by store</span>
-                  <select id="source-name-filter">
-                    <option value="">Any store</option>
-                  </select>
-                </label>
               </div>
 
               <!-- *********************** Purchase results ***********************
                    Function: main.js inserts copies of #purchase-template here; show an empty state if needed.
               -->
-              <div class="purchase-list" id="purchase-list" aria-live="polite"></div>
+              <div
+                class="purchase-list"
+                id="purchase-list"
+                aria-live="polite"
+              ></div>
               <div class="empty-state" id="empty-state" hidden>
                 <span class="empty-illustration" aria-hidden="true">⌕</span>
                 <h3>No purchases found</h3>
                 <p>Try a different search or add your first purchase.</p>
-                <button class="text-link" type="button" data-open-purchase-dialog aria-haspopup="dialog" aria-controls="purchase-dialog">Add a purchase <span aria-hidden="true">→</span></button>
+                <button
+                  class="text-link"
+                  type="button"
+                  data-open-purchase-dialog
+                  aria-haspopup="dialog"
+                  aria-controls="purchase-dialog"
+                >
+                  Add a purchase <span aria-hidden="true">→</span>
+                </button>
               </div>
             </section>
-
-            <!-- *********************** 7. Add a purchase dialog ***********************
-                 Functions: Collect purchase details, list memberships and an optional screenshot.
-            -->
-            <dialog
-              class="purchase-dialog add-panel"
-              id="purchase-dialog"
-              aria-labelledby="form-title"
-            >
-              <div class="form-heading">
-                <div class="form-heading-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M12 5v14M5 12h14"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <p class="form-kicker">MAKE A NOTE</p>
-                  <h2 id="form-title">Add a purchase</h2>
-                </div>
-                <button
-                  class="dialog-close"
-                  id="close-purchase-dialog"
-                  type="button"
-                  aria-label="Close add purchase dialog"
-                >
-                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                    <path
-                      d="m5 5 10 10M15 5 5 15"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                    />
-                  </svg>
-                </button>
-              </div>
-              <p class="form-intro">The details you'll be glad you kept.</p>
-
-              <!-- *********************** Purchase form fields ***********************
-                   Functions: Each name attribute becomes a key read by FormData in main.js.
-              -->
-              <form id="purchase-form">
-                <div class="field-group">
-                  <label for="item-name">What did you get? <span class="required-mark">*</span></label>
-                  <input
-                    id="item-name"
-                    name="item_name"
-                    type="text"
-                    placeholder="e.g. Everyday tote bag"
-                    required
-                    maxlength="255"
-                  />
-                </div>
-
-                <div class="field-row">
-                  <div class="field-group">
-                    <label for="price-sgd">Price <span class="required-mark">*</span></label>
-                    <div class="input-prefix">
-                      <select id="purchase-currency" name="currency" aria-label="Purchase currency"></select>
-                      <input
-                        id="price-sgd"
-                        name="price_sgd"
-                        type="number"
-                        inputmode="decimal"
-                        min="0.01"
-                        step="0.01"
-                        placeholder="0.00"
-                        required
-                      />
-                    </div>
-                  </div>
-                  <div class="field-group">
-                    <label for="purchase-date">Date <span class="required-mark">*</span></label>
-                    <input id="purchase-date" name="purchase_date" type="date" required />
-                  </div>
-                </div>
-
-                <div class="field-row">
-                  <div class="field-group">
-                    <label for="source-name">Where from? <span class="required-mark">*</span></label>
-                    <input
-                      id="source-name"
-                      name="source_name"
-                      type="text"
-                      list="store-suggestions"
-                      placeholder="e.g. Shopee"
-                      required
-                      maxlength="150"
-                    />
-                    <datalist id="store-suggestions">
-                      <option value="Shopee"></option>
-                      <option value="Lazada"></option>
-                      <option value="Amazon SG"></option>
-                      <option value="FairPrice"></option>
-                      <option value="Don Don Donki"></option>
-                      <option value="Uniqlo"></option>
-                    </datalist>
-
-                  </div>
-                  <div class="field-group">
-                    <label for="source-type">Purchase type</label>
-
-                    <select id="source-type" name="source_type">
-                      <option value="online_platform">Online</option>
-                      <option value="physical_store">In store</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="field-group">
-                  <label for="specifications">Details <span class="optional-label">optional</span></label>
-                  <textarea id="specifications" name="specifications" rows="2" placeholder="Size, colour, model, little details..."></textarea>
-                </div>
-
-                <!-- *********************** Purchase list memberships ***********************
-                     Functions: Allow a purchase to belong to more than one list; new lists appear here too.
-                -->
-                <fieldset class="list-fieldset">
-                  <legend>Save to your lists</legend>
-                  <div class="list-checks" id="purchase-list-options">
-                    <label class="check-option">
-                      <input type="checkbox" name="lists" value="Shopping List" checked />
-                      <span class="custom-check" aria-hidden="true"></span>
-                      <span>Shopping List</span>
-                    </label>
-                    <label class="check-option">
-                      <input type="checkbox" name="lists" value="Home & Tech" />
-                      <span class="custom-check" aria-hidden="true"></span>
-                      <span>Home &amp; Tech</span>
-                    </label>
-                    <label class="check-option">
-                      <input type="checkbox" name="lists" value="Groceries" />
-                      <span class="custom-check" aria-hidden="true"></span>
-                      <span>Groceries</span>
-                    </label>
-                    <label class="check-option">
-                      <input type="checkbox" name="lists" value="Gift Ideas" />
-                      <span class="custom-check" aria-hidden="true"></span>
-                      <span>Gift Ideas</span>
-                    </label>
-                  </div>
-                </fieldset>
-
-                <!-- *********************** Screenshot upload ***********************
-                     Functions: The label opens the file input
-                -->
-                <div class="field-group screenshot-field">
-                  <span class="field-label">Got a screenshot? <span class="optional-label">optional</span></span>
-                  <label class="upload-zone" for="screenshot" id="screenshot-upload-zone">
-                    <span class="upload-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none">
-                        <path
-                          d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"
-                          stroke="currentColor"
-                          stroke-width="1.7"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        />
-                      </svg>
-                    </span>
-                    <span class="upload-copy"><strong>Tap to add a photo</strong><small>Receipt or order screenshot</small></span>
-                    <input id="screenshot" name="screenshot" type="file" accept="image/*" hidden />
-                  </label>
-                  <div class="image-preview" id="image-preview" hidden>
-                    <img id="preview-image" alt="Selected purchase screenshot preview" />
-                    <span id="preview-name"></span>
-                    <button class="remove-image" id="remove-image" type="button" aria-label="Remove selected screenshot">×</button>
-                  </div>
-                </div>
-
-                <button class="button button-submit" type="submit">
-                  Save purchase <span aria-hidden="true">↗</span>
-                </button>
-                <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
-                <p class="demo-notice">Demo only — entries reset when you refresh.</p>
-              </form>
-            </dialog>
           </div>
         </main>
       </div>
     </div>
 
-    <!-- *********************** 8. Create a list dialog ***********************
+    <!-- *********************** 7. Dialogs ***********************
+         Purchase entry, list settings, budget setup and per-item discounts.
+    -->
+    <!-- *********************** Purchase entry dialog ***********************
+                 Functions: Collect purchase details, memberships, currency, emoji or screenshot.
+            -->
+    <dialog
+      class="purchase-dialog add-panel"
+      id="purchase-dialog"
+      aria-labelledby="form-title"
+    >
+      <div class="form-heading">
+        <div class="form-heading-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path
+              d="M12 5v14M5 12h14"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+        </div>
+        <div>
+          <p class="form-kicker">MAKE A NOTE</p>
+          <h2 id="form-title">Add a purchase</h2>
+        </div>
+        <button
+          class="dialog-close"
+          id="close-purchase-dialog"
+          type="button"
+          aria-label="Close add purchase dialog"
+        >
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path
+              d="m5 5 10 10M15 5 5 15"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+      </div>
+      <p class="form-intro">The details you'll be glad you kept.</p>
+
+      <!-- *********************** Purchase form fields ***********************
+                   Functions: Each name attribute becomes a key read by FormData in main.js.
+              -->
+      <form id="purchase-form">
+        <div class="field-group">
+          <label for="item-name"
+            >What did you get? <span class="required-mark">*</span></label
+          >
+          <input
+            id="item-name"
+            name="item_name"
+            type="text"
+            placeholder="e.g. Everyday tote bag"
+            required
+            maxlength="255"
+          />
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label for="price-sgd"
+              >Price <span class="required-mark">*</span></label
+            >
+            <div class="input-prefix">
+              <select
+                id="purchase-currency"
+                name="currency"
+                aria-label="Purchase currency"
+              ></select>
+              <input
+                id="price-sgd"
+                name="price_sgd"
+                type="number"
+                inputmode="decimal"
+                min="0.01"
+                step="0.01"
+                placeholder="0.00"
+                required
+              />
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="purchase-date"
+              >Date <span class="required-mark">*</span></label
+            >
+            <input
+              id="purchase-date"
+              name="purchase_date"
+              type="date"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label for="source-name"
+              >Where from? <span class="required-mark">*</span></label
+            >
+            <input
+              id="source-name"
+              name="source_name"
+              type="text"
+              list="store-suggestions"
+              placeholder="e.g. Shopee"
+              required
+              maxlength="150"
+            />
+            <datalist id="store-suggestions">
+              <option value="Shopee"></option>
+              <option value="Lazada"></option>
+              <option value="Amazon SG"></option>
+              <option value="FairPrice"></option>
+              <option value="Don Don Donki"></option>
+              <option value="Uniqlo"></option>
+            </datalist>
+          </div>
+          <div class="field-group">
+            <label for="source-type">Purchase type</label>
+
+            <select id="source-type" name="source_type">
+              <option value="online_platform">Online</option>
+              <option value="physical_store">In store</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="specifications"
+            >Details <span class="optional-label">optional</span></label
+          >
+          <textarea
+            id="specifications"
+            name="specifications"
+            rows="2"
+            placeholder="Size, colour, model, little details..."
+          ></textarea>
+        </div>
+
+        <!-- *********************** Purchase list memberships ***********************
+                     Functions: Allow a purchase to belong to more than one list; new lists appear here too.
+                -->
+        <fieldset class="list-fieldset">
+          <legend>Save to your lists</legend>
+          <div class="list-checks" id="purchase-list-options">
+            <label class="check-option">
+              <input
+                type="checkbox"
+                name="lists"
+                value="Shopping List"
+                checked
+              />
+              <span class="custom-check" aria-hidden="true"></span>
+              <span>Shopping List</span>
+            </label>
+            <label class="check-option">
+              <input type="checkbox" name="lists" value="Home & Tech" />
+              <span class="custom-check" aria-hidden="true"></span>
+              <span>Home &amp; Tech</span>
+            </label>
+            <label class="check-option">
+              <input type="checkbox" name="lists" value="Groceries" />
+              <span class="custom-check" aria-hidden="true"></span>
+              <span>Groceries</span>
+            </label>
+            <label class="check-option">
+              <input type="checkbox" name="lists" value="Gift Ideas" />
+              <span class="custom-check" aria-hidden="true"></span>
+              <span>Gift Ideas</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- *********************** Screenshot upload ***********************
+                     Functions: The label opens the file input
+                -->
+        <div class="field-group screenshot-field">
+          <span class="field-label"
+            >Purchase picture <span class="optional-label">optional</span></span
+          >
+          <fieldset class="emoji-fieldset">
+            <legend>Choose an emoji</legend>
+            <div class="emoji-options" id="purchase-emoji-options">
+              <label class="emoji-option" title="Default">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="✦"
+                  aria-label="Default emoji"
+                  checked
+                />
+                <span aria-hidden="true">✦</span>
+              </label>
+              <label class="emoji-option" title="Shopping">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="🛍️"
+                  aria-label="Shopping emoji"
+                />
+                <span aria-hidden="true">🛍️</span>
+              </label>
+              <label class="emoji-option" title="Bag">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="👜"
+                  aria-label="Bag emoji"
+                />
+                <span aria-hidden="true">👜</span>
+              </label>
+              <label class="emoji-option" title="Clothing">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="👕"
+                  aria-label="Clothing emoji"
+                />
+                <span aria-hidden="true">👕</span>
+              </label>
+              <label class="emoji-option" title="Shoes">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="👟"
+                  aria-label="Shoes emoji"
+                />
+                <span aria-hidden="true">👟</span>
+              </label>
+              <label class="emoji-option" title="Coffee">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="☕"
+                  aria-label="Coffee emoji"
+                />
+                <span aria-hidden="true">☕</span>
+              </label>
+              <label class="emoji-option" title="Food">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="🍽️"
+                  aria-label="Food emoji"
+                />
+                <span aria-hidden="true">🍽️</span>
+              </label>
+              <label class="emoji-option" title="Groceries">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="🥛"
+                  aria-label="Groceries emoji"
+                />
+                <span aria-hidden="true">🥛</span>
+              </label>
+              <label class="emoji-option" title="Electronics">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="🎧"
+                  aria-label="Electronics emoji"
+                />
+                <span aria-hidden="true">🎧</span>
+              </label>
+              <label class="emoji-option" title="Phone">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="📱"
+                  aria-label="Phone emoji"
+                />
+                <span aria-hidden="true">📱</span>
+              </label>
+              <label class="emoji-option" title="Home">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="🏠"
+                  aria-label="Home emoji"
+                />
+                <span aria-hidden="true">🏠</span>
+              </label>
+              <label class="emoji-option" title="Plant">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="🪴"
+                  aria-label="Plant emoji"
+                />
+                <span aria-hidden="true">🪴</span>
+              </label>
+              <label class="emoji-option" title="Flowers">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="🌷"
+                  aria-label="Flowers emoji"
+                />
+                <span aria-hidden="true">🌷</span>
+              </label>
+              <label class="emoji-option" title="Gift">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="🎁"
+                  aria-label="Gift emoji"
+                />
+                <span aria-hidden="true">🎁</span>
+              </label>
+              <label class="emoji-option" title="Books">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="📚"
+                  aria-label="Books emoji"
+                />
+                <span aria-hidden="true">📚</span>
+              </label>
+              <label class="emoji-option" title="Travel">
+                <input
+                  type="radio"
+                  name="purchase_emoji"
+                  value="✈️"
+                  aria-label="Travel emoji"
+                />
+                <span aria-hidden="true">✈️</span>
+              </label>
+            </div>
+          </fieldset>
+          <span class="picture-divider">or upload a photo</span>
+          <label
+            class="upload-zone"
+            for="screenshot"
+            id="screenshot-upload-zone"
+          >
+            <span class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+            <span class="upload-copy"
+              ><strong>Tap to add a photo</strong
+              ><small>Receipt or order screenshot</small></span
+            >
+            <input
+              id="screenshot"
+              name="screenshot"
+              type="file"
+              accept="image/*"
+              hidden
+            />
+          </label>
+          <div class="image-preview" id="image-preview" hidden>
+            <img
+              id="preview-image"
+              alt="Selected purchase screenshot preview"
+            />
+            <span id="preview-name"></span>
+            <button
+              class="remove-image"
+              id="remove-image"
+              type="button"
+              aria-label="Remove selected screenshot"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+
+        <button class="button button-submit" type="submit">
+          Save purchase <span aria-hidden="true">↗</span>
+        </button>
+        <p
+          class="form-message"
+          id="form-message"
+          role="status"
+          aria-live="polite"
+        ></p>
+        <p class="demo-notice">Demo only — entries reset when you refresh.</p>
+      </form>
+    </dialog>
+
+    <!-- *********************** List creation and settings dialog ***********************
          Function: Collect a unique list name; JavaScript adds its navigation button and checkbox.
     -->
     <dialog
@@ -559,12 +899,23 @@
           <p class="form-kicker">MAKE IT YOURS</p>
           <h2 id="list-dialog-title">Create a list</h2>
         </div>
-        <button class="dialog-close" id="close-list-dialog" type="button" aria-label="Close create list dialog">×</button>
+        <button
+          class="dialog-close"
+          id="close-list-dialog"
+          type="button"
+          aria-label="Close create list dialog"
+        >
+          ×
+        </button>
       </div>
-      <p class="form-intro" id="list-dialog-intro">Keep related purchases together in a list of your own.</p>
+      <p class="form-intro" id="list-dialog-intro">
+        Keep related purchases together in a list of your own.
+      </p>
       <form id="list-form">
         <div class="field-group">
-          <label for="list-name">List name <span class="required-mark">*</span></label>
+          <label for="list-name"
+            >List name <span class="required-mark">*</span></label
+          >
           <input
             id="list-name"
             name="list_name"
@@ -576,33 +927,242 @@
             aria-describedby="list-name-hint list-message"
             autofocus
           />
-          <small class="list-name-hint" id="list-name-hint">Choose a unique name, up to 40 characters.</small>
+          <small class="list-name-hint" id="list-name-hint"
+            >Choose a unique name, up to 40 characters.</small
+          >
         </div>
+        <label class="discount-enable"
+          ><input
+            id="enable-list-discounts"
+            type="checkbox"
+            name="enable_discounts"
+          />
+          Enable discounts</label
+        >
+        <fieldset
+          class="discount-settings"
+          id="list-discount-settings"
+          hidden
+          disabled
+        >
+          <div class="field-group">
+            <label for="list-discount-scope">Apply discounts to</label>
+            <select id="list-discount-scope">
+              <option value="list">Whole list</option>
+              <option value="item">Each item individually</option>
+            </select>
+          </div>
+          <div id="list-discount-value-fields" class="field-row">
+            <div class="field-group">
+              <label for="list-discount-type">Discount type</label
+              ><select id="list-discount-type">
+                <option value="percent">Percentage (%)</option>
+                <option value="fixed">Fixed amount</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="list-discount-value" id="list-discount-value-label"
+                >Discount (%)</label
+              ><input
+                id="list-discount-value"
+                type="number"
+                min="0.01"
+                max="100"
+                step="0.01"
+                required
+              />
+            </div>
+          </div>
+          <p class="discount-hint" id="list-discount-hint">
+            Applies to every item in this list. A fixed whole-list discount is
+            split proportionally across items.
+          </p>
+          <p class="discount-hint">
+            Discounts appear in this list and count toward budget spending.
+            Original purchase records stay unchanged.
+          </p>
+        </fieldset>
         <p class="form-message is-error" id="list-message" role="alert"></p>
         <div class="list-dialog-actions">
-          <button class="button button-secondary" id="cancel-list-dialog" type="button">Cancel</button>
-          <button class="button button-primary" type="submit">Create list</button>
+          <button
+            class="button button-secondary"
+            id="cancel-list-dialog"
+            type="button"
+          >
+            Cancel
+          </button>
+          <button class="button button-primary" type="submit">
+            Create list
+          </button>
         </div>
         <p class="demo-notice">Demo only — lists reset when you refresh.</p>
       </form>
     </dialog>
 
-    <!-- *********************** 9. Reusable purchase card ***********************
-         Objective: Templates stay hidden until JavaScript copies and fills their HTML.
+    <!-- Budget setup: one session budget covering all purchases in an inclusive date range. -->
+    <dialog
+      class="purchase-dialog add-panel"
+      id="budget-dialog"
+      aria-labelledby="budget-dialog-title"
+      aria-describedby="budget-dialog-intro"
+    >
+      <div class="form-heading">
+        <div>
+          <p class="form-kicker">PLAN AHEAD</p>
+          <h2 id="budget-dialog-title">Set a budget</h2>
+        </div>
+        <button
+          class="dialog-close"
+          id="close-budget-dialog"
+          type="button"
+          aria-label="Close budget dialog"
+        >
+          ×
+        </button>
+      </div>
+      <p class="form-intro" id="budget-dialog-intro">
+        Track all purchases within these dates after discounts, regardless of
+        your current filters. If a purchase belongs to multiple discounted
+        lists, its lowest price counts once.
+      </p>
+      <form id="budget-form">
+        <fieldset class="budget-fields" id="budget-fields">
+          <div class="field-row">
+            <div class="field-group">
+              <label for="budget-amount">Budget amount</label
+              ><input
+                id="budget-amount"
+                name="amount"
+                type="number"
+                min="0.01"
+                step="0.01"
+                inputmode="decimal"
+                placeholder="0.00"
+                required
+              />
+            </div>
+            <div class="field-group">
+              <label for="budget-currency">Currency</label
+              ><select id="budget-currency" name="currency"></select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-group">
+              <label for="budget-start">Start date</label
+              ><input id="budget-start" name="start" type="date" required />
+            </div>
+            <div class="field-group">
+              <label for="budget-end">End date</label
+              ><input id="budget-end" name="end" type="date" required />
+            </div>
+          </div>
+          <div class="list-dialog-actions">
+            <button
+              class="button button-secondary"
+              id="cancel-budget-dialog"
+              type="button"
+            >
+              Cancel
+            </button>
+            <button class="button button-primary" type="submit">
+              Save budget
+            </button>
+          </div>
+        </fieldset>
+        <p
+          class="form-message is-error"
+          id="budget-message"
+          role="status"
+          aria-live="polite"
+        ></p>
+        <p class="demo-notice">
+          Demo only — your budget resets when you refresh.
+        </p>
+      </form>
+    </dialog>
+
+    <dialog
+      class="purchase-dialog add-panel"
+      id="item-discount-dialog"
+      aria-labelledby="item-discount-title"
+    >
+      <div class="form-heading">
+        <div>
+          <p class="form-kicker">LIST DISCOUNT</p>
+          <h2 id="item-discount-title">Set item discount</h2>
+        </div>
+        <button
+          class="dialog-close"
+          id="close-item-discount"
+          type="button"
+          aria-label="Close item discount dialog"
+        >
+          ×
+        </button>
+      </div>
+      <p class="form-intro" id="item-discount-name"></p>
+      <form id="item-discount-form">
+        <div class="field-row">
+          <div class="field-group">
+            <label for="item-discount-type">Discount type</label
+            ><select id="item-discount-type">
+              <option value="percent">Percentage (%)</option>
+              <option value="fixed">Fixed amount</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="item-discount-value" id="item-discount-value-label"
+              >Discount (%)</label
+            ><input
+              id="item-discount-value"
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              required
+            />
+          </div>
+        </div>
+        <p class="discount-hint">
+          Enter 0 to remove the discount. This applies only in this list.
+        </p>
+        <p
+          id="item-discount-message"
+          class="form-message is-error"
+          role="alert"
+        ></p>
+        <div class="list-dialog-actions">
+          <button
+            class="button button-secondary"
+            id="cancel-item-discount"
+            type="button"
+          >
+            Cancel</button
+          ><button class="button button-primary" type="submit">
+            Save discount
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- *********************** 8. Reusable templates ***********************
+         Hidden markup copied by the purchase and custom-list rendering functions.
     -->
     <template id="purchase-template">
       <article class="purchase-card">
         <div class="purchase-art" aria-hidden="true"></div>
         <div class="purchase-info">
-          <div class="purchase-title-row">
+          <div class="purchase-copy">
             <h3 class="purchase-name"></h3>
-            <span class="purchase-price"></span>
+            <p class="purchase-details"></p>
+            <div class="purchase-meta">
+              <span class="purchase-source"></span>
+              <span class="meta-separator" aria-hidden="true">·</span>
+              <time class="purchase-date"></time>
+            </div>
           </div>
-          <p class="purchase-details"></p>
-          <div class="purchase-meta">
-            <span class="purchase-source"></span>
-            <span class="meta-separator" aria-hidden="true">·</span>
-            <time class="purchase-date"></time>
+          <div class="purchase-pricing">
+            <span class="purchase-price"></span>
             <span class="purchase-list-tag"></span>
           </div>
         </div>

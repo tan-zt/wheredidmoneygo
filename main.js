@@ -1,11 +1,15 @@
 // *********************** PriceTrail: page behaviour ***********************
 // Reading guide:
-// 1. Demo data and settings     5. List selection and creation
-// 2. HTML elements             6. Purchase form and screenshots
-// 3. Page state and dates      7. Event listeners (user actions)
-// 4. Filtering and rendering   8. Startup
+// 1. Data, constants and state   7. Budget functions
+// 2. Cached HTML elements       8. Purchase form and picture functions
+// 3. Date/currency functions     9. Input handlers
+// 4. Filtering and rendering    10. Event listener registration
+// 5. List/settings functions    11. Startup
+// 6. Discount functions
+// Variables inside functions remain local to the operation that uses them.
 
-// 1. Demo data and settings **********************************************
+// 1. Data, constants and state ******************************
+
 const purchases = [
   {
     id: 1,
@@ -110,7 +114,21 @@ const DEFAULT_LIST_NAME = "Shopping List";
 const MAX_LIST_NAME_LENGTH = 40;
 const MAX_SCREENSHOT_BYTES = 10 * 1024 * 1024; // 10 MB
 
-// 2. HTML elements ******************************************************
+// Session state: reset when the page reloads.
+let activeListName = ALL_PURCHASES;
+let screenshotPreviewUrl = "";
+let nextPurchaseId = purchases.length + 1;
+let budget = null;
+const listDiscounts = new Map();
+let editingItemDiscount = null;
+let editingListName = null;
+
+// Every rate is relative to SGD; stored purchase amounts always remain in SGD.
+let selectedCurrency = "SGD";
+const exchangeRates = { SGD: 1 };
+
+// 2. Cached HTML elements ******************************
+
 const elements = {
   // List navigation and counts.
   listNavigation: document.querySelector("#list-navigation"),
@@ -128,7 +146,6 @@ const elements = {
   sourceNameFilter: document.querySelector("#source-name-filter"),
   dateFilter: document.querySelector("#date-filter"),
   maxPriceFilter: document.querySelector("#price-filter"),
-  clearFiltersButton: document.querySelector("#clear-filters"),
   clearAdvancedFiltersButton: document.querySelector("#clear-advanced-filters"),
   moreFilters: document.querySelector(".more-filters"),
   moreFiltersButton: document.querySelector(".filter-button"),
@@ -141,7 +158,6 @@ const elements = {
   resultCount: document.querySelector("#result-count"),
   totalSpend: document.querySelector("#total-spend"),
   itemCount: document.querySelector("#item-count"),
-  averageSpend: document.querySelector("#average-spend"),
 
   // Add a purchase dialog and form.
   purchaseDialog: document.querySelector("#purchase-dialog"),
@@ -168,17 +184,61 @@ const elements = {
   listForm: document.querySelector("#list-form"),
   listName: document.querySelector("#list-name"),
   listMessage: document.querySelector("#list-message"),
+  listDialogTitle: document.querySelector("#list-dialog-title"),
+
+  // Currency and purchase options.
+  currencySelect: document.querySelector("#currency-select"),
+  currencyStatus: document.querySelector("#currency-status"),
+  summaryCurrency: document.querySelector("#summary-currency"),
+  purchaseCurrency: document.querySelector("#purchase-currency"),
+  priceSgd: document.querySelector("#price-sgd"),
+  purchaseEmojiOptions: document.querySelector("#purchase-emoji-options"),
+
+  // Budget.
+  budgetRemaining: document.querySelector("#budget-remaining"),
+  budgetStatus: document.querySelector("#budget-status"),
+  budgetCard: document.querySelector(".budget-card"),
+  budgetSpent: document.querySelector("#budget-spent"),
+  budgetTotal: document.querySelector("#budget-total"),
+  budgetProgress: document.querySelector("#budget-progress"),
+  budgetDates: document.querySelector("#budget-dates"),
+  budgetDetails: document.querySelector("#budget-details"),
+  openBudgetDialog: document.querySelector("#open-budget-dialog"),
+  budgetCurrency: document.querySelector("#budget-currency"),
+  budgetAmount: document.querySelector("#budget-amount"),
+  budgetStart: document.querySelector("#budget-start"),
+  budgetEnd: document.querySelector("#budget-end"),
+  budgetMessage: document.querySelector("#budget-message"),
+  budgetDialog: document.querySelector("#budget-dialog"),
+  budgetFields: document.querySelector("#budget-fields"),
+  budgetForm: document.querySelector("#budget-form"),
+  cancelBudgetDialog: document.querySelector("#cancel-budget-dialog"),
+  closeBudgetDialog: document.querySelector("#close-budget-dialog"),
+
+  // Discounts.
+  enableListDiscounts: document.querySelector("#enable-list-discounts"),
+  listDiscountScope: document.querySelector("#list-discount-scope"),
+  listDiscountType: document.querySelector("#list-discount-type"),
+  listDiscountValue: document.querySelector("#list-discount-value"),
+  listDiscountSettings: document.querySelector("#list-discount-settings"),
+  listDiscountValueFields: document.querySelector(
+    "#list-discount-value-fields",
+  ),
+  listDiscountValueLabel: document.querySelector("#list-discount-value-label"),
+  listDiscountHint: document.querySelector("#list-discount-hint"),
+  listDiscountSummary: document.querySelector("#list-discount-summary"),
+  itemDiscountType: document.querySelector("#item-discount-type"),
+  itemDiscountValue: document.querySelector("#item-discount-value"),
+  itemDiscountValueLabel: document.querySelector("#item-discount-value-label"),
+  itemDiscountName: document.querySelector("#item-discount-name"),
+  itemDiscountMessage: document.querySelector("#item-discount-message"),
+  itemDiscountDialog: document.querySelector("#item-discount-dialog"),
+  itemDiscountForm: document.querySelector("#item-discount-form"),
+  closeItemDiscount: document.querySelector("#close-item-discount"),
+  cancelItemDiscount: document.querySelector("#cancel-item-discount"),
 };
 
-// 3. Page state and date helpers *****************************************
-// State means values that change as someone uses the page.
-let activeListName = ALL_PURCHASES;
-let screenshotPreviewUrl = "";
-let nextPurchaseId = purchases.length + 1;
-
-// Every rate is relative to SGD; stored purchase amounts always remain in SGD.
-let selectedCurrency = "SGD";
-let exchangeRates = { SGD: 1 };
+// 3. Functions — dates and currency ******************************
 
 // ***********************
 // Function name: formatLocalDate(date)
@@ -211,8 +271,6 @@ function daysAgo(numberOfDays) {
   return formatLocalDate(date);
 }
 
-// 4. Filtering and rendering ********************************************
-
 // ***********************
 // Function name: displayPrice(target, amountSGD)
 // Objective: Show a price in the selected display currency.
@@ -221,7 +279,8 @@ function daysAgo(numberOfDays) {
 function displayPrice(target, amountSGD) {
   const primary = document.createElement("span");
   primary.textContent = new Intl.NumberFormat("en-SG", {
-    style: "currency", currency: selectedCurrency,
+    style: "currency",
+    currency: selectedCurrency,
   }).format(amountSGD * exchangeRates[selectedCurrency]);
   target.replaceChildren(primary);
   if (selectedCurrency !== "SGD") {
@@ -240,17 +299,20 @@ function displayPrice(target, amountSGD) {
 // ***********************
 async function loadExchangeRate(requested) {
   if (!exchangeRates[requested]) {
-    const response = await fetch("https://api.frankfurter.app/latest?from=SGD", {
-      signal: AbortSignal.timeout(10000),
-    });
+    const response = await fetch(
+      "https://api.frankfurter.app/latest?from=SGD",
+      {
+        signal: AbortSignal.timeout(10000),
+      },
+    );
     if (!response.ok) throw new Error("Rates unavailable");
     const data = await response.json();
-    for (const option of document.querySelector("#currency-select").options) {
+    for (const option of elements.currencySelect.options) {
       const rate = data.rates?.[option.value];
       if (Number.isFinite(rate) && rate > 0) exchangeRates[option.value] = rate;
     }
     if (!exchangeRates[requested]) throw new Error("Currency unavailable");
-    document.querySelector("#currency-select").title = `Reference exchange rates as of ${data.date}`;
+    elements.currencySelect.title = `Reference exchange rates as of ${data.date}`;
   }
 }
 
@@ -261,8 +323,8 @@ async function loadExchangeRate(requested) {
 // keep the previous currency selected if loading fails.
 // ***********************
 async function changeCurrency() {
-  const chooser = document.querySelector("#currency-select");
-  const status = document.querySelector("#currency-status");
+  const chooser = elements.currencySelect;
+  const status = elements.currencyStatus;
   const requested = chooser.value;
   chooser.disabled = true;
   status.textContent = "Loading rates…";
@@ -270,14 +332,20 @@ async function changeCurrency() {
     await loadExchangeRate(requested);
     const factor = exchangeRates[requested] / exchangeRates[selectedCurrency];
     for (const input of [elements.maxPriceFilter]) {
-      if (input.value !== "") input.value = (Number(input.value) * factor).toFixed(2);
+      if (input.value !== "")
+        input.value = (Number(input.value) * factor).toFixed(2);
     }
     selectedCurrency = requested;
-    document.querySelector("#summary-currency").textContent = `In ${selectedCurrency}`;
-    for (const prefix of document.querySelectorAll(".popup-price-input > span")) {
+    elements.summaryCurrency.textContent = `In ${selectedCurrency}`;
+    for (const prefix of document.querySelectorAll(
+      ".popup-price-input > span",
+    )) {
       prefix.textContent = selectedCurrency;
     }
-    elements.maxPriceFilter.setAttribute("aria-label", `Maximum price in ${selectedCurrency}`);
+    elements.maxPriceFilter.setAttribute(
+      "aria-label",
+      `Maximum price in ${selectedCurrency}`,
+    );
     status.textContent = "";
     renderPurchases();
   } catch {
@@ -288,6 +356,7 @@ async function changeCurrency() {
   }
 }
 
+// 4. Functions — filtering and rendering ******************************
 
 // ***********************
 // Function name: getVisiblePurchases()
@@ -312,7 +381,8 @@ function getVisiblePurchases() {
 
     // An empty filter accepts every value for that field.
     const matchesList =
-      activeListName === ALL_PURCHASES || purchase.lists.includes(activeListName);
+      activeListName === ALL_PURCHASES ||
+      purchase.lists.includes(activeListName);
     const matchesSearch =
       searchQuery === "" || searchableText.includes(searchQuery);
     const matchesSourceType =
@@ -322,7 +392,9 @@ function getVisiblePurchases() {
     const matchesDate =
       earliestDate === "" || purchase.purchase_date >= earliestDate;
     const matchesPrice =
-      maximumPrice === "" || purchase.price_sgd <= Number(maximumPrice) / exchangeRates[selectedCurrency];
+      maximumPrice === "" ||
+      getDiscountedPrice(purchase).price <=
+        Number(maximumPrice) / exchangeRates[selectedCurrency];
 
     return (
       matchesList &&
@@ -383,13 +455,13 @@ function updateSourceOptions() {
 function updateListCounts() {
   elements.allCount.textContent = String(purchases.length);
   elements.shoppingCount.textContent = String(
-    purchases.filter((purchase) => purchase.lists.includes(DEFAULT_LIST_NAME)).length,
+    purchases.filter((purchase) => purchase.lists.includes(DEFAULT_LIST_NAME))
+      .length,
   );
 
   // Read these spans again so newly created lists are included too.
-  const customCounts = elements.customListNavigation.querySelectorAll(
-    "[data-count-list]",
-  );
+  const customCounts =
+    elements.customListNavigation.querySelectorAll("[data-count-list]");
   for (const count of customCounts) {
     // data-count-list in HTML becomes dataset.countList in JavaScript.
     const listName = count.dataset.countList;
@@ -407,7 +479,8 @@ function updateListCounts() {
 // safely inserts names and details as text, including characters such as < or &.
 // ***********************
 function makePurchaseCard(purchase) {
-  const card = elements.purchaseTemplate.content.firstElementChild.cloneNode(true);
+  const card =
+    elements.purchaseTemplate.content.firstElementChild.cloneNode(true);
   const artwork = card.querySelector(".purchase-art");
 
   if (purchase.screenshot_url) {
@@ -423,7 +496,40 @@ function makePurchaseCard(purchase) {
   }
 
   card.querySelector(".purchase-name").textContent = purchase.item_name;
-  displayPrice(card.querySelector(".purchase-price"), purchase.price_sgd);
+  const discount = getDiscountedPrice(purchase);
+  const priceElement = card.querySelector(".purchase-price");
+  displayPrice(priceElement, discount.price);
+  if (discount.savings > 0) {
+    const original = document.createElement("del");
+    original.className = "original-price";
+    original.setAttribute("aria-label", "Original price");
+    displayPrice(original, purchase.price_sgd);
+    priceElement.append(original);
+    const label = document.createElement("small");
+    label.className = "discount-badge";
+    label.textContent =
+      discount.rule.type === "percent"
+        ? `${discount.rule.value}% off `
+        : "Fixed discount ";
+    const saved = document.createElement("span");
+    displayPrice(saved, discount.savings);
+    saved.firstElementChild.textContent = `(${saved.firstElementChild.textContent} saved)`;
+    label.append(saved);
+    priceElement.append(label);
+  }
+  const discountConfig = listDiscounts.get(activeListName);
+  if (discountConfig?.scope === "item") {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "item-discount-button";
+    button.textContent = discount.rule ? "Edit discount" : "Add discount";
+    button.setAttribute(
+      "aria-label",
+      `${button.textContent} for ${purchase.item_name}`,
+    );
+    button.dataset.purchaseId = String(purchase.id);
+    card.querySelector(".purchase-copy").append(button);
+  }
   card.querySelector(".purchase-details").textContent =
     purchase.specifications || "No extra details added";
   card.querySelector(".purchase-source").textContent = purchase.source_name;
@@ -443,31 +549,28 @@ function makePurchaseCard(purchase) {
 // ***********************
 // Function name: updateSummary(visiblePurchases)
 // Objective: Update totals for the purchases currently shown.
-// Explanation: Add the prices, then divide by the count to get the average.
+// Explanation: Add the prices and show the number of matching purchases.
 // ***********************
 function updateSummary(visiblePurchases) {
   let totalSpend = 0;
   for (const purchase of visiblePurchases) {
-    totalSpend += purchase.price_sgd;
-  }
-
-  let averageSpend = 0;
-  if (visiblePurchases.length > 0) {
-    averageSpend = totalSpend / visiblePurchases.length;
+    totalSpend += getDiscountedPrice(purchase).price;
   }
 
   displayPrice(elements.totalSpend, totalSpend);
   elements.itemCount.textContent = String(visiblePurchases.length);
-  displayPrice(elements.averageSpend, averageSpend);
+  updateBudgetCard();
 }
 
 // ***********************
 // Function name: updateAdvancedFilterCount()
 // Objective: Show how many date/price filters are active.
-// Explanation: Count filled inputs and hide the badge when both are empty.
+// Explanation: Count all active popup filters and hide the badge when none are selected.
 // ***********************
 function updateAdvancedFilterCount() {
-  let count = 0;
+  let count =
+    Number(elements.sourceTypeFilter.value !== "") +
+    Number(elements.sourceNameFilter.value !== "");
   if (elements.dateFilter.value !== "") {
     count += 1;
   }
@@ -498,9 +601,10 @@ function renderPurchases() {
   elements.resultCount.textContent = String(visiblePurchases.length);
   updateSummary(visiblePurchases);
   updateAdvancedFilterCount();
+  updateListDiscountSummary();
 }
 
-// 5. List selection and creation ****************************************
+// 5. Functions — lists and settings ******************************
 
 // ***********************
 // Function name: selectList(listName)
@@ -542,12 +646,12 @@ function selectPurchaseList() {
 }
 
 // ***********************
-// Function name: getListNameError(listName)
+// Function name: getListNameError(listName, ignoredListName = null)
 // Objective: Check whether a proposed list name is allowed.
 // Explanation: Return a message for blank, long, duplicate or reserved names;
 // an empty string means the name is valid. Ignore case when comparing names.
 // ***********************
-function getListNameError(listName) {
+function getListNameError(listName, ignoredListName = null) {
   if (listName === "") {
     return "Enter a name for your list.";
   }
@@ -556,13 +660,17 @@ function getListNameError(listName) {
   }
 
   const lowercaseName = listName.toLocaleLowerCase();
-  const duplicateMessage = "That list name is already in use. Choose another name.";
+  const duplicateMessage =
+    "That list name is already in use. Choose another name.";
   if (lowercaseName === ALL_PURCHASES || lowercaseName === "all purchases") {
     return duplicateMessage;
   }
 
   for (const button of document.querySelectorAll("[data-list]")) {
-    if (button.dataset.list.toLocaleLowerCase() === lowercaseName) {
+    if (
+      button.dataset.list !== ignoredListName &&
+      button.dataset.list.toLocaleLowerCase() === lowercaseName
+    ) {
       return duplicateMessage;
     }
   }
@@ -575,7 +683,8 @@ function getListNameError(listName) {
 // Explanation: Copy #list-button-template and fill in its label and count key.
 // ***********************
 function makeListButton(listName) {
-  const button = elements.listButtonTemplate.content.firstElementChild.cloneNode(true);
+  const button =
+    elements.listButtonTemplate.content.firstElementChild.cloneNode(true);
   button.dataset.list = listName;
   button.title = listName;
   button.querySelector(".nav-list-name").textContent = listName;
@@ -589,10 +698,31 @@ function makeListButton(listName) {
 // Explanation: Copy #list-option-template and use the name as its label and value.
 // ***********************
 function makeListOption(listName) {
-  const option = elements.listOptionTemplate.content.firstElementChild.cloneNode(true);
+  const option =
+    elements.listOptionTemplate.content.firstElementChild.cloneNode(true);
   option.querySelector("input").value = listName;
   option.querySelector(".list-option-name").textContent = listName;
   return option;
+}
+
+// ***********************
+// Function name: makeCustomListRow(button)
+// Objective: Give each custom list its own settings action.
+// Explanation: Keep navigation and settings as separate keyboard-accessible buttons;
+// read the live list name so renamed lists always open the correct settings.
+// ***********************
+function makeCustomListRow(button) {
+  const row = document.createElement("div");
+  row.className = "custom-list-row";
+  const settings = document.createElement("button");
+  settings.type = "button";
+  settings.className = "list-settings-button";
+  settings.textContent = "⚙";
+  settings.setAttribute("aria-label", `Settings for ${button.dataset.list}`);
+  settings.setAttribute("aria-haspopup", "dialog");
+  settings.setAttribute("aria-controls", "list-dialog");
+  row.append(button, settings);
+  return row;
 }
 
 // ***********************
@@ -611,38 +741,420 @@ function clearListError() {
 // Explanation: Reset the previous entry and error before showing the modal dialog.
 // ***********************
 function openListDialog() {
+  editingListName = null;
+  elements.listDialogTitle.textContent = "Create a list";
+  elements.closeListButton.setAttribute(
+    "aria-label",
+    "Close create list dialog",
+  );
+  elements.listForm.querySelector('[type="submit"]').textContent =
+    "Create list";
   elements.listForm.reset();
   clearListError();
+  updateListDiscountFields();
   elements.listDialog.showModal();
 }
 
 // ***********************
+// Function name: openListSettings(listName)
+// Objective: Edit a custom list's name and discount configuration.
+// Explanation: Reuse the creation dialog, prefill saved settings and show fixed
+// amounts in the current currency without changing anything until the user saves.
+// ***********************
+function openListSettings(listName) {
+  openListDialog();
+  editingListName = listName;
+  elements.listDialogTitle.textContent = "List settings";
+  elements.closeListButton.setAttribute(
+    "aria-label",
+    "Close list settings dialog",
+  );
+  elements.listForm.querySelector('[type="submit"]').textContent =
+    "Save changes";
+  elements.listName.value = listName;
+  const config = listDiscounts.get(listName);
+  elements.enableListDiscounts.checked = !!config;
+  elements.listDiscountScope.value = config?.scope || "list";
+  elements.listDiscountType.value = config?.type || "percent";
+  elements.listDiscountValue.value = config
+    ? config.type === "fixed"
+      ? (config.value * exchangeRates[selectedCurrency]).toFixed(2)
+      : config.value
+    : "";
+  updateListDiscountFields();
+  elements.listName.focus();
+}
+
+// ***********************
+// Function name: renameCustomList(oldName, newName)
+// Objective: Rename a list everywhere without losing purchases or discounts.
+// Explanation: Update memberships, navigation, counts and form options together;
+// migrate the existing discount configuration to the new list key.
+// ***********************
+function renameCustomList(oldName, newName) {
+  const button = Array.from(
+    elements.customListNavigation.querySelectorAll("[data-list]"),
+  ).find((button) => button.dataset.list === oldName);
+  button.dataset.list = newName;
+  button.title = newName;
+  button.querySelector(".nav-list-name").textContent = newName;
+  button.querySelector(".nav-count").dataset.countList = newName;
+  button.parentElement
+    .querySelector(".list-settings-button")
+    .setAttribute("aria-label", `Settings for ${newName}`);
+  for (const purchase of purchases) {
+    purchase.lists = purchase.lists.map((name) =>
+      name === oldName ? newName : name,
+    );
+  }
+  for (const input of elements.purchaseListOptions.querySelectorAll("input")) {
+    if (input.value === oldName) {
+      input.value = newName;
+      input.parentElement.lastElementChild.textContent = newName;
+    }
+  }
+  if (listDiscounts.has(oldName)) {
+    const config = listDiscounts.get(oldName);
+    listDiscounts.delete(oldName);
+    listDiscounts.set(newName, config);
+  }
+  return button;
+}
+
+// ***********************
 // Function name: handleCreateList(event)
-// Objective: Validate and create a custom list without reloading the page.
-// Explanation: Add its sidebar button and form checkbox, then select the new list.
+// Objective: Create a list or save its name and discount settings.
+// Explanation: Validate before changing state, retain existing per-item rules
+// when updating settings, and refresh the selected list after saving.
 // ***********************
 function handleCreateList(event) {
   event.preventDefault();
-  // trim() removes outer spaces; this expression merges repeated inner spaces.
   const listName = elements.listName.value.trim().replace(/\s+/g, " ");
-  const errorMessage = getListNameError(listName);
-  if (errorMessage !== "") {
+  const errorMessage = getListNameError(listName, editingListName);
+  if (errorMessage) {
     elements.listMessage.textContent = errorMessage;
     elements.listName.setAttribute("aria-invalid", "true");
     elements.listName.focus();
     return;
   }
 
-  const button = makeListButton(listName);
-  elements.customListNavigation.append(button);
-  elements.purchaseListOptions.append(makeListOption(listName));
+  const previous = listDiscounts.get(editingListName);
+  let config = null;
+  if (elements.enableListDiscounts.checked) {
+    const scope = elements.listDiscountScope.value;
+    const type = elements.listDiscountType.value;
+    const value = Number(elements.listDiscountValue.value);
+    if (
+      scope === "list" &&
+      (!Number.isFinite(value) ||
+        value <= 0 ||
+        (type === "percent" && value > 100))
+    ) {
+      elements.listMessage.textContent =
+        "Enter a positive discount (up to 100 for percentages).";
+      return;
+    }
+    config = {
+      scope,
+      type,
+      value: type === "fixed" ? value / exchangeRates[selectedCurrency] : value,
+      items: previous?.items || new Map(),
+    };
+  }
+
+  let button;
+  if (editingListName !== null) {
+    button = renameCustomList(editingListName, listName);
+  } else {
+    button = makeListButton(listName);
+    elements.customListNavigation.append(makeCustomListRow(button));
+    elements.purchaseListOptions.append(makeListOption(listName));
+  }
+  if (config) listDiscounts.set(listName, config);
+  else listDiscounts.delete(listName);
+  editingListName = null;
   elements.listDialog.close();
+  updateListCounts();
   selectList(listName);
   button.focus({ preventScroll: true });
   button.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
-// 6. Purchase form and screenshots **************************************
+// 6. Functions — discounts ******************************
+
+// ***********************
+// Function name: getDiscountedPrice(purchase, listName = activeListName)
+// Objective: Calculate a purchase's price within a specified list.
+// Explanation: Preserve original SGD prices; apply per-item rules or split a
+// fixed whole-list discount proportionally using every member, independent of filters.
+// ***********************
+function getDiscountedPrice(purchase, listName = activeListName) {
+  const config = purchase.lists.includes(listName)
+    ? listDiscounts.get(listName)
+    : null;
+  const rule =
+    config?.scope === "item" ? config.items.get(purchase.id) : config;
+  if (!rule) return { price: purchase.price_sgd, savings: 0, rule: null };
+  let savings;
+  if (rule.type === "percent") {
+    savings = (purchase.price_sgd * rule.value) / 100;
+  } else if (config.scope === "list") {
+    const total = purchases
+      .filter((item) => item.lists.includes(listName))
+      .reduce((sum, item) => sum + item.price_sgd, 0);
+    savings = total > 0 ? (rule.value * purchase.price_sgd) / total : 0;
+  } else {
+    savings = rule.value;
+  }
+  savings = Math.min(purchase.price_sgd, Math.max(0, savings));
+  return { price: purchase.price_sgd - savings, savings, rule };
+}
+
+// ***********************
+// Function name: getBudgetPurchasePrice(purchase)
+// Objective: Count each purchase once after its best applicable list discount.
+// Explanation: Compare discounted prices across memberships without stacking rules;
+// the result is independent of the active list and never exceeds the original price.
+// ***********************
+function getBudgetPurchasePrice(purchase) {
+  return purchase.lists.reduce(
+    (lowest, listName) =>
+      Math.min(lowest, getDiscountedPrice(purchase, listName).price),
+    purchase.price_sgd,
+  );
+}
+
+// ***********************
+// Function name: updateListDiscountFields()
+// Objective: Show only relevant controls when creating or editing list discounts.
+// Explanation: Disable unused inputs so hidden fields do not block form validation.
+// ***********************
+function updateListDiscountFields() {
+  const enabled = elements.enableListDiscounts.checked;
+  const settings = elements.listDiscountSettings;
+  settings.hidden = !enabled;
+  settings.disabled = !enabled;
+  const perItem = elements.listDiscountScope.value === "item";
+  elements.listDiscountValueFields.hidden = perItem;
+  elements.listDiscountType.disabled = !enabled || perItem;
+  const value = elements.listDiscountValue;
+  value.disabled = !enabled || perItem;
+  const percent = elements.listDiscountType.value === "percent";
+  value.max = percent ? "100" : "";
+  elements.listDiscountValueLabel.textContent = percent
+    ? "Discount (%)"
+    : `Discount (${selectedCurrency})`;
+  elements.listDiscountHint.textContent = perItem
+    ? "Use Add discount on each item after adding purchases to this list."
+    : "Applies to the whole list. A fixed discount is split proportionally across all items.";
+}
+
+// ***********************
+// Function name: updateListDiscountSummary()
+// Objective: Explain the active list's discount and total savings above its items.
+// Explanation: Show savings across the full list so filtering never reallocates discounts.
+// ***********************
+function updateListDiscountSummary() {
+  const summary = elements.listDiscountSummary;
+  const config = listDiscounts.get(activeListName);
+  summary.hidden = !config;
+  if (!config) return;
+  const members = purchases.filter((item) =>
+    item.lists.includes(activeListName),
+  );
+  const savings = members.reduce(
+    (sum, item) => sum + getDiscountedPrice(item).savings,
+    0,
+  );
+  const description = document.createElement("span");
+  description.textContent =
+    config.scope === "item"
+      ? "Individual item discounts"
+      : config.type === "percent"
+        ? `${config.value}% off the whole list`
+        : "Fixed discount on the whole list";
+  if (config.scope === "list" && config.type === "fixed") {
+    description.append(": ");
+    const configuredAmount = document.createElement("span");
+    displayPrice(configuredAmount, config.value);
+    description.append(configuredAmount);
+  }
+  const amount = document.createElement("span");
+  amount.className = "list-discount-savings";
+  amount.append("List savings: ");
+  const price = document.createElement("span");
+  displayPrice(price, savings);
+  amount.append(price);
+  summary.replaceChildren(description, amount);
+}
+
+// ***********************
+// Function name: updateItemDiscountFields()
+// Objective: Label and constrain the selected item discount type.
+// Explanation: Percentages cannot exceed 100; fixed discounts use the display currency.
+// ***********************
+function updateItemDiscountFields() {
+  const percent = elements.itemDiscountType.value === "percent";
+  elements.itemDiscountValue.max = percent ? "100" : "";
+  elements.itemDiscountValueLabel.textContent = percent
+    ? "Discount (%)"
+    : `Discount (${selectedCurrency})`;
+}
+
+// ***********************
+// Function name: openItemDiscountDialog(purchase)
+// Objective: Set or edit one item's discount in the current list.
+// Explanation: Remember the list and purchase ID, and convert fixed SGD values for editing.
+// ***********************
+function openItemDiscountDialog(purchase) {
+  const rule = listDiscounts.get(activeListName).items.get(purchase.id);
+  editingItemDiscount = { listName: activeListName, purchaseId: purchase.id };
+  elements.itemDiscountName.textContent = `${purchase.item_name} · ${activeListName}`;
+  elements.itemDiscountType.value = rule?.type || "percent";
+  elements.itemDiscountValue.value = rule
+    ? rule.type === "fixed"
+      ? (rule.value * exchangeRates[selectedCurrency]).toFixed(2)
+      : rule.value
+    : "";
+  elements.itemDiscountMessage.textContent = "";
+  updateItemDiscountFields();
+  elements.itemDiscountDialog.showModal();
+  elements.itemDiscountValue.focus();
+}
+
+// ***********************
+// Function name: handleItemDiscountSubmit(event)
+// Objective: Save or remove an individual discount without changing other lists.
+// Explanation: Validate the amount, store fixed discounts in SGD and refresh prices and totals.
+// ***********************
+function handleItemDiscountSubmit(event) {
+  event.preventDefault();
+  if (!editingItemDiscount) return;
+  const type = elements.itemDiscountType.value;
+  const value = Number(elements.itemDiscountValue.value);
+  if (
+    !Number.isFinite(value) ||
+    value < 0 ||
+    (type === "percent" && value > 100)
+  ) {
+    elements.itemDiscountMessage.textContent =
+      "Enter a valid discount (0–100 for percentages).";
+    return;
+  }
+  const items = listDiscounts.get(editingItemDiscount.listName).items;
+  if (value === 0) items.delete(editingItemDiscount.purchaseId);
+  else
+    items.set(editingItemDiscount.purchaseId, {
+      type,
+      value: type === "fixed" ? value / exchangeRates[selectedCurrency] : value,
+    });
+  elements.itemDiscountDialog.close();
+  editingItemDiscount = null;
+  renderPurchases();
+}
+
+// 7. Functions — budget ******************************
+
+// ***********************
+// Function name: updateBudgetCard()
+// Objective: Show spending and remaining budget for the chosen date range.
+// Explanation: Include all purchases on both boundary dates, independently of filters,
+// using each purchase's best list discount once, then convert SGD amounts for display.
+// ***********************
+function updateBudgetCard() {
+  if (!budget) return;
+  const spent = purchases
+    .filter(
+      (purchase) =>
+        purchase.purchase_date >= budget.start &&
+        purchase.purchase_date <= budget.end,
+    )
+    .reduce((sum, purchase) => sum + getBudgetPurchasePrice(purchase), 0);
+  const remaining = budget.amountSGD - spent;
+  displayPrice(elements.budgetRemaining, Math.abs(remaining));
+  elements.budgetStatus.textContent =
+    remaining < 0 ? "Over budget" : "Remaining in your budget";
+  elements.budgetCard.classList.toggle("is-over-budget", remaining < 0);
+  displayPrice(elements.budgetSpent, spent);
+  displayPrice(elements.budgetTotal, budget.amountSGD);
+  const progress = elements.budgetProgress;
+  progress.value = Math.min(100, (spent / budget.amountSGD) * 100);
+  progress.setAttribute(
+    "aria-valuetext",
+    `${Math.round((spent / budget.amountSGD) * 100)}% of budget used`,
+  );
+  const formatDate = (value) =>
+    dateFormatter.format(new Date(`${value}T12:00:00`));
+  elements.budgetDates.textContent = `${formatDate(budget.start)} – ${formatDate(budget.end)} · All purchases, after discounts`;
+  elements.budgetDetails.hidden = false;
+  elements.openBudgetDialog.textContent = "Edit budget";
+}
+
+// ***********************
+// Function name: openBudgetDialog()
+// Objective: Open the budget form with saved values or this month's dates.
+// Explanation: Default to the display currency and convert the saved SGD budget for editing.
+// ***********************
+function openBudgetDialog() {
+  const now = new Date();
+  elements.budgetCurrency.value = selectedCurrency;
+  elements.budgetAmount.value = budget
+    ? (budget.amountSGD * exchangeRates[selectedCurrency]).toFixed(2)
+    : "";
+  elements.budgetStart.value =
+    budget?.start ||
+    formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 1));
+  elements.budgetEnd.value =
+    budget?.end ||
+    formatLocalDate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+  elements.budgetMessage.textContent = "";
+  elements.budgetDialog.showModal();
+  elements.budgetAmount.focus();
+}
+
+// ***********************
+// Function name: handleBudgetSubmit(event)
+// Objective: Validate and save a budget amount and inclusive date range.
+// Explanation: Store the budget in SGD after loading its currency rate; preserve
+// the form and existing budget if validation or the network request fails.
+// ***********************
+async function handleBudgetSubmit(event) {
+  event.preventDefault();
+  const fields = elements.budgetFields;
+  if (fields.disabled) return;
+  const data = new FormData(event.currentTarget);
+  const amount = Number(data.get("amount"));
+  const start = String(data.get("start"));
+  const end = String(data.get("end"));
+  const currency = String(data.get("currency"));
+  const message = elements.budgetMessage;
+  if (
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    !start ||
+    !end ||
+    start > end
+  ) {
+    message.textContent =
+      "Enter a positive budget and an end date on or after the start date.";
+    return;
+  }
+  fields.disabled = true;
+  message.textContent = "Saving budget…";
+  try {
+    await loadExchangeRate(currency);
+    budget = { amountSGD: amount / exchangeRates[currency], start, end };
+    updateBudgetCard();
+    elements.budgetDialog.close();
+  } catch {
+    message.textContent =
+      "Could not load exchange rates. Please try saving again.";
+  } finally {
+    fields.disabled = false;
+  }
+}
+
+// 8. Functions — purchase form and pictures ******************************
 
 // ***********************
 // Function name: resetPurchaseCurrency()
@@ -650,7 +1162,7 @@ function handleCreateList(event) {
 // Explanation: Copy the display currency into the form selector and refresh its price label.
 // ***********************
 function resetPurchaseCurrency() {
-  document.querySelector("#purchase-currency").value = selectedCurrency;
+  elements.purchaseCurrency.value = selectedCurrency;
   updatePurchaseCurrencyLabel();
 }
 
@@ -660,10 +1172,9 @@ function resetPurchaseCurrency() {
 // Explanation: Read the form currency independently of the top-bar display currency.
 // ***********************
 function updatePurchaseCurrencyLabel() {
-  const currency = document.querySelector("#purchase-currency").value;
-  document.querySelector("#price-sgd").setAttribute("aria-label", `Price in ${currency}`);
+  const currency = elements.purchaseCurrency.value;
+  elements.priceSgd.setAttribute("aria-label", `Price in ${currency}`);
 }
-
 
 // ***********************
 // Function name: setFormMessage(message, kind)
@@ -715,6 +1226,17 @@ function clearScreenshotPreview() {
 }
 
 // ***********************
+// Function name: handlePurchaseEmojiChange(event)
+// Objective: Use the selected emoji as the purchase picture.
+// Explanation: Selecting an emoji removes any unsaved photo and releases its URL.
+// ***********************
+function handlePurchaseEmojiChange(event) {
+  if (event.target.matches('input[name="purchase_emoji"]')) {
+    clearScreenshotPreview();
+  }
+}
+
+// ***********************
 // Function name: handleScreenshotChange()
 // Objective: Validate and preview a selected screenshot.
 // Explanation: Accept images up to 10 MB and create a temporary browser URL for display.
@@ -739,11 +1261,35 @@ function handleScreenshotChange() {
   if (screenshotPreviewUrl !== "") {
     URL.revokeObjectURL(screenshotPreviewUrl);
   }
+  for (const option of elements.purchaseForm.querySelectorAll(
+    'input[name="purchase_emoji"]',
+  )) {
+    option.checked = false;
+  }
   screenshotPreviewUrl = URL.createObjectURL(file);
   elements.previewImage.src = screenshotPreviewUrl;
   elements.previewName.textContent = file.name;
   elements.imagePreview.hidden = false;
   setFormMessage("");
+}
+
+// ***********************
+// Function name: handleScreenshotDrop(event)
+// Objective: Accept the first file dropped onto the screenshot upload area.
+// Explanation: Transfer it into the file input, then reuse the normal preview handler.
+// ***********************
+function handleScreenshotDrop(event) {
+  event.preventDefault();
+  elements.uploadZone.classList.remove("is-dragging");
+  const file = event.dataTransfer.files[0];
+  if (!file) {
+    return;
+  }
+
+  const fileTransfer = new DataTransfer();
+  fileTransfer.items.add(file);
+  elements.screenshotInput.files = fileTransfer.files;
+  handleScreenshotChange();
 }
 
 // ***********************
@@ -762,7 +1308,10 @@ async function handlePurchaseSubmit(event) {
   try {
     await loadExchangeRate(currency);
   } catch {
-    setFormMessage("Could not load exchange rates. Please try saving again.", "error");
+    setFormMessage(
+      "Could not load exchange rates. Please try saving again.",
+      "error",
+    );
     return;
   } finally {
     submitButton.disabled = false;
@@ -783,7 +1332,7 @@ async function handlePurchaseSubmit(event) {
     source_name: String(formData.get("source_name")).trim(),
     lists: formData.getAll("lists"),
     screenshot_url: screenshotPreviewUrl,
-    icon: "✦",
+    icon: String(formData.get("purchase_emoji") || "✦"),
     art: ["#e9f1e4", "#668b68"],
   };
   nextPurchaseId += 1;
@@ -803,8 +1352,7 @@ async function handlePurchaseSubmit(event) {
   elements.itemName.focus({ preventScroll: true });
 }
 
-// 7. Event listeners: responding to user actions *************************
-// Handlers receive an event object describing what was clicked, typed or dropped.
+// 9. Functions — input handlers ******************************
 
 // ***********************
 // Function name: handleListNavigation(event)
@@ -820,6 +1368,33 @@ function handleListNavigation(event) {
 }
 
 // ***********************
+// Function name: handleListSettingsClick(event)
+// Objective: Open settings for a custom list, including newly created lists.
+// Explanation: Delegate from the navigation container and read the current name after renaming.
+// ***********************
+function handleListSettingsClick(event) {
+  const settings = event.target.closest(".list-settings-button");
+  if (settings)
+    openListSettings(
+      settings.parentElement.querySelector("[data-list]").dataset.list,
+    );
+}
+
+// ***********************
+// Function name: handleItemDiscountClick(event)
+// Objective: Open the discount editor for a purchase in the active list.
+// Explanation: Delegate from the purchase list so re-rendered cards need no new event listeners.
+// ***********************
+function handleItemDiscountClick(event) {
+  const button = event.target.closest(".item-discount-button");
+  if (!button) return;
+  const purchase = purchases.find(
+    (purchase) => String(purchase.id) === button.dataset.purchaseId,
+  );
+  if (purchase) openItemDiscountDialog(purchase);
+}
+
+// ***********************
 // Function name: handleSearchInput(event)
 // Objective: Keep the header and purchase search boxes in sync.
 // Explanation: Copy the edited value into both boxes, then refresh the cards.
@@ -832,26 +1407,13 @@ function handleSearchInput(event) {
 }
 
 // ***********************
-// Function name: clearFilters()
-// Objective: Clear search and all purchase filters.
-// Explanation: Reset the input values while keeping the selected sidebar list.
-// ***********************
-function clearFilters() {
-  elements.globalSearch.value = "";
-  elements.purchaseSearch.value = "";
-  elements.sourceTypeFilter.value = "";
-  elements.sourceNameFilter.value = "";
-  elements.dateFilter.value = "";
-  elements.maxPriceFilter.value = "";
-  renderPurchases();
-}
-
-// ***********************
 // Function name: clearAdvancedFilters()
-// Objective: Clear only the More filters popup's date and price fields.
-// Explanation: Keep search, store, source type and selected list unchanged.
+// Objective: Reset all four controls in the Filters popup.
+// Explanation: Keep the search text and selected list while clearing source, store, date and price.
 // ***********************
 function clearAdvancedFilters() {
+  elements.sourceTypeFilter.value = "";
+  elements.sourceNameFilter.value = "";
   elements.dateFilter.value = "";
   elements.maxPriceFilter.value = "";
   renderPurchases();
@@ -879,24 +1441,7 @@ function handleKeyboardShortcut(event) {
   }
 }
 
-// ***********************
-// Function name: handleScreenshotDrop(event)
-// Objective: Accept the first file dropped onto the screenshot upload area.
-// Explanation: Transfer it into the file input, then reuse the normal preview handler.
-// ***********************
-function handleScreenshotDrop(event) {
-  event.preventDefault();
-  elements.uploadZone.classList.remove("is-dragging");
-  const file = event.dataTransfer.files[0];
-  if (!file) {
-    return;
-  }
-
-  const fileTransfer = new DataTransfer();
-  fileTransfer.items.add(file);
-  elements.screenshotInput.files = fileTransfer.files;
-  handleScreenshotChange();
-}
+// 10. Event listeners ******************************
 
 // ***********************
 // Function name: setupEventListeners()
@@ -905,6 +1450,18 @@ function handleScreenshotDrop(event) {
 // Short callbacks below handle simple actions such as closing a dialog.
 // ***********************
 function setupEventListeners() {
+  // Currency selection and dynamic list/item actions.
+  elements.currencySelect.addEventListener("change", changeCurrency);
+  elements.purchaseCurrency.addEventListener(
+    "change",
+    updatePurchaseCurrencyLabel,
+  );
+  elements.customListNavigation.addEventListener(
+    "click",
+    handleListSettingsClick,
+  );
+  elements.purchaseList.addEventListener("click", handleItemDiscountClick);
+
   // Sidebar lists and search boxes.
   elements.listNavigation.addEventListener("click", handleListNavigation);
   elements.customListNavigation.addEventListener("click", handleListNavigation);
@@ -922,10 +1479,15 @@ function setupEventListeners() {
     input.addEventListener("input", renderPurchases);
     input.addEventListener("change", renderPurchases);
   }
-  elements.clearFiltersButton.addEventListener("click", clearFilters);
-  elements.clearAdvancedFiltersButton.addEventListener("click", clearAdvancedFilters);
+  elements.clearAdvancedFiltersButton.addEventListener(
+    "click",
+    clearAdvancedFilters,
+  );
   elements.moreFilters.addEventListener("toggle", () => {
-    elements.moreFiltersButton.setAttribute("aria-expanded", String(elements.moreFilters.open));
+    elements.moreFiltersButton.setAttribute(
+      "aria-expanded",
+      String(elements.moreFilters.open),
+    );
   });
   document.addEventListener("click", (event) => {
     if (!elements.moreFilters.contains(event.target)) {
@@ -933,25 +1495,76 @@ function setupEventListeners() {
     }
   });
 
+  // Budget setup dialog.
+  elements.openBudgetDialog.addEventListener("click", openBudgetDialog);
+  for (const button of [
+    elements.closeBudgetDialog,
+    elements.cancelBudgetDialog,
+  ]) {
+    button.addEventListener("click", () => elements.budgetDialog.close());
+  }
+  elements.budgetDialog.addEventListener("click", (event) => {
+    if (event.target === elements.budgetDialog) elements.budgetDialog.close();
+  });
+  elements.budgetForm.addEventListener("submit", handleBudgetSubmit);
+
   // Create a list dialog.
   elements.openListButton.addEventListener("click", openListDialog);
-  elements.closeListButton.addEventListener("click", () => elements.listDialog.close());
-  elements.cancelListButton.addEventListener("click", () => elements.listDialog.close());
+  elements.closeListButton.addEventListener("click", () =>
+    elements.listDialog.close(),
+  );
+  elements.cancelListButton.addEventListener("click", () =>
+    elements.listDialog.close(),
+  );
   elements.listName.addEventListener("input", clearListError);
   elements.listForm.addEventListener("submit", handleCreateList);
+  for (const input of [
+    elements.enableListDiscounts,
+    elements.listDiscountScope,
+    elements.listDiscountType,
+  ]) {
+    input.addEventListener("change", updateListDiscountFields);
+  }
+  elements.itemDiscountType.addEventListener(
+    "change",
+    updateItemDiscountFields,
+  );
+  elements.itemDiscountForm.addEventListener(
+    "submit",
+    handleItemDiscountSubmit,
+  );
+  for (const button of [
+    elements.closeItemDiscount,
+    elements.cancelItemDiscount,
+  ]) {
+    button.addEventListener("click", () => elements.itemDiscountDialog.close());
+  }
+  elements.itemDiscountDialog.addEventListener("click", (event) => {
+    if (event.target === elements.itemDiscountDialog)
+      elements.itemDiscountDialog.close();
+  });
 
   // Add a purchase dialog (both Add a purchase buttons share this handler).
-  const purchaseButtons = document.querySelectorAll("[data-open-purchase-dialog]");
+  const purchaseButtons = document.querySelectorAll(
+    "[data-open-purchase-dialog]",
+  );
   for (const button of purchaseButtons) {
     button.addEventListener("click", openPurchaseDialog);
   }
-  elements.closePurchaseButton.addEventListener("click", () => elements.purchaseDialog.close());
+  elements.closePurchaseButton.addEventListener("click", () =>
+    elements.purchaseDialog.close(),
+  );
   elements.purchaseDialog.addEventListener("click", (event) => {
     if (event.target === elements.purchaseDialog) {
       elements.purchaseDialog.close();
     }
   });
   elements.purchaseForm.addEventListener("submit", handlePurchaseSubmit);
+
+  elements.purchaseEmojiOptions.addEventListener(
+    "change",
+    handlePurchaseEmojiChange,
+  );
 
   // The upload label's for="screenshot" opens the file chooser without JavaScript.
   elements.screenshotInput.addEventListener("change", handleScreenshotChange);
@@ -967,7 +1580,7 @@ function setupEventListeners() {
   document.addEventListener("keydown", handleKeyboardShortcut);
 }
 
-// 8. Startup ***********************************************************
+// 11. Startup ******************************
 
 // ***********************
 // Function name: initializePage()
@@ -976,12 +1589,27 @@ function setupEventListeners() {
 // before this function connects events and renders the page.
 // ***********************
 function initializePage() {
-  const purchaseCurrency = document.querySelector("#purchase-currency");
-  purchaseCurrency.replaceChildren(...Array.from(document.querySelector("#currency-select").options, option => option.cloneNode(true)));
-  purchaseCurrency.addEventListener("change", updatePurchaseCurrencyLabel);
+  const purchaseCurrency = elements.purchaseCurrency;
+  purchaseCurrency.replaceChildren(
+    ...Array.from(elements.currencySelect.options, (option) =>
+      option.cloneNode(true),
+    ),
+  );
+  elements.budgetCurrency.replaceChildren(
+    ...Array.from(elements.currencySelect.options, (option) =>
+      option.cloneNode(true),
+    ),
+  );
   resetPurchaseCurrency();
   elements.purchaseDate.value = today();
-  document.querySelector("#currency-select").addEventListener("change", changeCurrency);
+  for (const button of Array.from(
+    elements.customListNavigation.querySelectorAll("[data-list]"),
+  )) {
+    button.children[1].classList.add("nav-list-name");
+    const nextSibling = button.nextSibling;
+    const row = makeCustomListRow(button);
+    elements.customListNavigation.insertBefore(row, nextSibling);
+  }
   setupEventListeners();
   updateSourceOptions();
   updateListCounts();
