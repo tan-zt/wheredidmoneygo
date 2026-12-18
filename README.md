@@ -2,7 +2,7 @@
 
 A multi-million question residing in most people's head occasionally would be : "Where did my money go?".
 
-Introducing PriceTrail, an app that helps you track purchases, and most importantly, if that item in your cart is cheaper! With PriceTrail, you can monitor spending against a budget, record where and when you bought each item, set discounts for each list (tax-rebates for example), and view amounts in your preferred currency. Search your purchase history to see what you paid before and make more informed buying decisions. 
+Introducing PriceTrail, an app that helps you track purchases, and most importantly, if that item in your cart is cheaper compared to your past purchases! With PriceTrail, you can monitor spending against a budget, record where and when you bought each item, set discounts for each list (tax-rebates for example), and view amounts in your preferred currency. Search your purchase history to see what you paid before and make more informed buying decisions. 
 
 Note: The repository is named `wheredidmoneygo`; the website uses the **PriceTrail** brand.
 
